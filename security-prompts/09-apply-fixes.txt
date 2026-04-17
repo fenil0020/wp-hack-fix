@@ -1,0 +1,118 @@
+APPLY SECURITY FIXES TO CODEBASE
+
+You are now applying the security fixes to the actual WordPress files.
+
+TASK: Implement all fixes from the proposed-fixes.md file.
+
+CRITICAL SAFETY RULES:
+1. ✓ Create backup comments of original code
+2. ✓ Add inline comments explaining the fix
+3. ✓ Preserve existing functionality
+4. ✓ Follow WordPress coding standards
+5. ✓ Test syntax before completing
+
+FOR EACH FIX:
+
+1. **Locate the exact file and line**
+2. **Read surrounding code for context**
+3. **Create backup comment:**
+```php
+// SECURITY FIX [DATE] - Original code backed up below
+// [original vulnerable code]
+
+Apply the fix with clear comments:
+
+php// SECURITY FIX: Added input sanitization to prevent SQL injection
+$user_id = isset($_GET['user_id']) ? absint($_GET['user_id']) : 0;
+
+Verify syntax:
+
+Check for missing semicolons
+Verify bracket matching
+Ensure proper escaping
+
+
+Log the change:
+Create a file security-fixes-applied.log with:
+
+[TIMESTAMP] Fixed SQLi in wp-content/plugins/example/file.php:45
+[TIMESTAMP] Fixed XSS in wp-content/themes/example/template.php:78
+EXAMPLE APPLICATION:
+Before:
+phpfunction display_user_profile() {
+    $user_id = $_GET['id'];
+    global $wpdb;
+    $user = $wpdb->get_row("SELECT * FROM {$wpdb->users} WHERE ID = " . $user_id);
+    echo "<h1>" . $user->display_name . "</h1>";
+}
+After:
+phpfunction display_user_profile() {
+    // SECURITY FIX 2025-01-08 - Added input validation and sanitization
+    // Original: $user_id = $_GET['id'];
+    $user_id = isset($_GET['id']) ? absint($_GET['id']) : 0;
+    
+    if ($user_id === 0) {
+        return; // Invalid ID provided
+    }
+    
+    global $wpdb;
+    
+    // SECURITY FIX 2025-01-08 - Added prepared statement to prevent SQL injection
+    // Original: $user = $wpdb->get_row("SELECT * FROM {$wpdb->users} WHERE ID = " . $user_id);
+    $user = $wpdb->get_row(
+        $wpdb->prepare(
+            "SELECT * FROM {$wpdb->users} WHERE ID = %d",
+            $user_id
+        )
+    );
+    
+    if (!$user) {
+        return; // User not found
+    }
+    
+    // SECURITY FIX 2025-01-08 - Added output escaping to prevent XSS
+    // Original: echo "<h1>" . $user->display_name . "</h1>";
+    echo "<h1>" . esc_html($user->display_name) . "</h1>";
+}
+APPLY ALL FIXES:
+Read proposed-fixes.md and apply each fix following the pattern above.
+OUTPUT:
+Provide a summary report:
+Security Fixes Applied - Summary
+Successfully Applied: X fixes
+
+✓ [File:Line] - [Fix type] - [Brief description]
+✓ [File:Line] - [Fix type] - [Brief description]
+...
+
+Warnings/Issues: X
+
+⚠️ [File:Line] - [Issue encountered] - [Resolution]
+...
+
+Failed: X
+
+✗ [File:Line] - [Reason for failure] - [Manual action required]
+...
+
+Verification Steps:
+Next steps for testing:
+
+Check PHP syntax: find wp-content -name "*.php" -exec php -l {} \;
+Test user-facing functionality
+Test admin functionality
+Monitor error logs
+Run security scan again to verify fixes
+
+Files Modified:
+
+[file1.php] - X changes
+[file2.php] - X changes
+...
+
+Backup Information:
+Original code preserved as comments in each file.
+To rollback: Search for "SECURITY FIX 2025-01-08" and restore commented code.
+IMPORTANT: After applying fixes, recommend full testing in staging environment before production deployment.
+
+---

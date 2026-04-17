@@ -1,0 +1,174 @@
+GENERATE SECURITY FIXES
+
+You have identified fixable vulnerabilities. Now generate actual code fixes.
+
+TASK: Create detailed fix instructions for each auto-fixable vulnerability.
+
+INPUT: Read fixable-vulnerabilities.json
+
+OUTPUT FORMAT (Markdown):
+
+# Security Fixes - Implementation Guide
+
+## Overview
+- Total fixes to apply: X
+- Estimated time: X minutes
+- Risk level: Low/Medium
+- Backup required: YES
+
+---
+
+## Fix #1: [ID] - [Brief Description]
+
+**File:** `wp-content/plugins/example/file.php`  
+**Line:** 45  
+**Severity:** Critical  
+**Type:** SQL Injection  
+
+### Current Vulnerable Code:
+```php
+function get_user_data() {
+    global $wpdb;
+    $user_id = $_GET['user_id'];
+    return $wpdb->get_row("SELECT * FROM {$wpdb->users} WHERE ID = " . $user_id);
+}
+Fixed Code:
+phpfunction get_user_data() {
+    global $wpdb;
+    $user_id = isset($_GET['user_id']) ? absint($_GET['user_id']) : 0;
+    
+    if ($user_id === 0) {
+        return null;
+    }
+    
+    return $wpdb->get_row(
+        $wpdb->prepare(
+            "SELECT * FROM {$wpdb->users} WHERE ID = %d",
+            $user_id
+        )
+    );
+}
+Changes Made:
+
+Added input validation with absint()
+Added existence check with isset()
+Used $wpdb->prepare() for SQL parameterization
+Added early return for invalid input
+
+Testing Instructions:
+
+Test with valid user ID: ?user_id=1
+Test with invalid input: ?user_id=abc (should return null)
+Test SQL injection attempt: ?user_id=1 OR 1=1 (should be blocked)
+Verify legitimate users can still access their data
+
+Risk Assessment:
+
+Breaking Changes: None - maintains backward compatibility
+Performance Impact: Negligible
+User Impact: None visible to end users
+
+
+Fix #2: [ID] - [Brief Description]
+[Repeat structure for each fix]
+
+Batch Application Instructions
+Prerequisites:
+
+✓ Full site backup completed
+✓ Staging environment available
+✓ Development tools ready
+
+Application Order:
+Apply fixes in this order to minimize risk:
+
+Input sanitization fixes (lowest risk)
+Output escaping fixes (low risk)
+SQL injection fixes (medium risk - test thoroughly)
+Authentication fixes (higher risk - verify carefully)
+
+Testing Checklist:
+After applying each fix:
+
+ PHP syntax check: php -l file.php
+ No fatal errors
+ Functionality works as before
+ Security issue is resolved
+ No new issues introduced
+
+Rollback Plan:
+If issues occur:
+
+Restore from backup
+Mark specific fix as problematic
+Apply remaining fixes
+Review problematic fix manually
+
+
+Summary
+Fixes by Severity:
+
+Critical: X fixes
+High: X fixes
+Medium: X fixes
+
+Fixes by Type:
+
+SQL Injection: X fixes
+XSS: X fixes
+CSRF: X fixes
+Authentication: X fixes
+
+Estimated Impact:
+
+Files modified: X
+Lines changed: ~X
+Functions updated: X
+
+
+Post-Fix Validation
+Run these checks after applying all fixes:
+
+Functionality Test:
+
+ User login/logout works
+ Forms submit correctly
+ AJAX functions work
+ Admin dashboard accessible
+
+
+Security Validation:
+
+ SQL injection attempts blocked
+ XSS attempts sanitized
+ CSRF tokens validated
+ Unauthorized access denied
+
+
+Performance Check:
+
+ Page load times unchanged
+ No new PHP warnings/errors
+ Database queries optimized
+
+
+
+
+Notes for Developer
+⚠️ IMPORTANT REMINDERS:
+
+Apply fixes in STAGING first
+Test thoroughly before production
+Keep original code commented for 48 hours
+Monitor error logs after deployment
+Have rollback plan ready
+
+💡 TIPS:
+
+Test each fix individually if possible
+Use version control to track changes
+Document any unexpected behavior
+Keep client informed of progress
+
+
+---

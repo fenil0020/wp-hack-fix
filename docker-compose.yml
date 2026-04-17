@@ -1,0 +1,118 @@
+# WordPress Security Audit System - Docker Compose
+# SECURITY-HARDENED CONFIGURATION for handling potentially malicious files
+#
+# Usage:
+#   Start:  docker compose up -d
+#   Stop:   docker compose down
+#   Logs:   docker compose logs -f
+#   Rebuild: docker compose up -d --build
+#
+# Port Configuration:
+#   Default port is 5050. Change via .env file:
+#   WP_AUDIT_PORT=5050
+#
+# SECURITY ARCHITECTURE:
+#   - Infected files are extracted INSIDE the container only (quarantine zone)
+#   - Host only receives: uploads (zips), reports (JSON), and clean backups
+#   - Container runs as non-root user
+#   - Network isolation (no external access except API calls)
+#   - Dropped Linux capabilities
+#   - Read-only root filesystem where possible
+
+services:
+  wp-security-audit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wp-security-audit
+    ports:
+      - "${WP_AUDIT_PORT:-5050}:5000"
+
+    # Environment variables
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GROK_API_KEY=${GROK_API_KEY:-}
+      - CLAUDE_MODE=${CLAUDE_MODE:-api}
+      - AI_PROVIDER=${AI_PROVIDER:-anthropic}
+      - BUDGET_LIMIT_USD=${BUDGET_LIMIT_USD:-20.0}
+      - BUDGET_HARD_CAP_USD=${BUDGET_HARD_CAP_USD:-50.0}
+      - WP_AUDIT_PORT=${WP_AUDIT_PORT:-5050}
+
+    # SECURITY: Volume mounts
+    # IMPORTANT: client-sites (quarantine) is NOT mounted to host!
+    # Infected files stay inside the container only
+    volumes:
+      # Uploaded ZIP files (safe - not extracted on host)
+      - ./uploads:/app/uploads
+
+      # Reports output (safe - just JSON/text)
+      - ./security-audit-reports:/app/security-audit-reports
+
+      # Clean backups after fixes applied (safe - sanitized)
+      - ./backups:/app/backups
+
+      # Job state persistence
+      - ./jobs.json:/app/jobs.json
+
+      # Configuration (read-only)
+      - ./config.json:/app/config.json:ro
+
+      # Security prompts (read-only)
+      - ./security-prompts:/app/security-prompts:ro
+
+      # QUARANTINE: Use a Docker volume, NOT a host mount
+      # This keeps extracted malicious files isolated from host
+      - quarantine_zone:/app/quarantine
+
+    # SECURITY: Drop all capabilities except what's needed
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+
+    # SECURITY: No privilege escalation
+    security_opt:
+      - no-new-privileges:true
+
+    # Temp filesystem for temporary files
+    tmpfs:
+      - /tmp:size=512M,mode=1777
+
+    # SECURITY: Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 1G
+
+    # SECURITY: Limit system calls (use default Docker seccomp profile)
+    # Uncomment for extra security (may need adjustment)
+    # security_opt:
+    #   - seccomp:unconfined  # Or use a custom seccomp profile
+
+    # Restart policy
+    restart: unless-stopped
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+    # SECURITY: Container isolation
+    # Uses default Docker isolation (no host namespace sharing)
+
+# QUARANTINE VOLUME: Isolated Docker-managed volume
+# Malicious files are extracted here and NEVER touch the host filesystem
+volumes:
+  quarantine_zone:
+    driver: local
+    name: wp-audit-quarantine
+    # This volume can be easily destroyed: docker volume rm wp-audit-quarantine

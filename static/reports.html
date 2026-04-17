@@ -1,0 +1,3552 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Security Reports - WordPress Security Audit</title>
+    <script src="/static/auth.js"></script>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <style>
+        /* Dropdown menu styles */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: #1a1a2e;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dropdown-content a {
+            color: #e0e0e0;
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+            cursor: pointer;
+        }
+
+        .dropdown-content a:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .dropdown:hover .dropdown-content,
+        .dropdown.show .dropdown-content {
+            display: block;
+        }
+
+        .dropdown-btn {
+            cursor: pointer;
+        }
+
+        /* Dark Theme Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            color: #e0e0e0;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #a0a0a0;
+            font-size: 1em;
+        }
+
+        /* Dark Theme Button Overrides */
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .btn-outline:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        /* Classification label styling */
+        .issue-item strong {
+            color: #e0e0e0;
+        }
+
+        /* Dark theme for actions bar */
+        .actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        /* Fix button base colors */
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white !important;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #667eea;
+            color: #667eea !important;
+        }
+
+        .btn-outline:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        /* Card text colors */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            color: #e0e0e0;
+        }
+
+        .card strong {
+            color: #e0e0e0;
+        }
+
+        /* Stats cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        /* Stat card severity backgrounds */
+        .stat-card.critical {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6348 100%);
+        }
+
+        .stat-card.high {
+            background: linear-gradient(135deg, #ff6348 0%, #ff7f50 100%);
+        }
+
+        .stat-card.medium {
+            background: linear-gradient(135deg, #ffa502 0%, #ffb142 100%);
+        }
+
+        .stat-card.low {
+            background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);
+        }
+
+        .stat-card.malware {
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+        }
+
+        .stat-card.vulnerable {
+            background: linear-gradient(135deg, #ff9502 0%, #ffb347 100%);
+        }
+
+        .stat-card.active-filter {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3), 0 0 0 3px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Issue Table Layout */
+        .issue-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .issue-table thead { position: sticky; top: 0; z-index: 2; }
+        .issue-table th { background: rgba(0,0,0,0.4); color: #b0b0b0; padding: 8px 12px; text-align: left; font-size: 0.85em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid rgba(255,255,255,0.1); }
+        .issue-row { cursor: pointer; transition: background 0.15s ease; }
+        .issue-row:hover { background: rgba(255,255,255,0.05); }
+        .issue-row td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; font-size: 0.9em; color: #d0d0d0; }
+        .issue-row.expanded { background: rgba(102,126,234,0.1); }
+        .detail-row { display: none; }
+        .detail-row.show { display: table-row; }
+        .detail-row td { padding: 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .detail-panel { padding: 16px 20px; background: rgba(0,0,0,0.2); }
+        .detail-panel .detail-section { margin-bottom: 12px; }
+        .detail-panel .detail-section:last-child { margin-bottom: 0; }
+        .detail-panel .detail-label { color: #90a4ff; font-weight: 600; font-size: 0.85em; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .detail-panel .detail-content { color: #d0d0d0; font-size: 0.9em; line-height: 1.6; }
+        .sev-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 0.8em; color: white; text-align: center; min-width: 65px; }
+        .sev-badge.critical { background: #e74c3c; }
+        .sev-badge.high { background: #ff6348; }
+        .sev-badge.medium { background: #ffa502; }
+        .sev-badge.low { background: #26de81; }
+        .file-col { font-family: 'Courier New', Consolas, monospace; font-size: 0.85em; color: #90caf9; }
+        .count-badge { display: inline-block; background: rgba(102,126,234,0.3); color: #90a4ff; padding: 2px 7px; border-radius: 10px; font-size: 0.8em; font-weight: 600; margin-left: 6px; }
+        .cat-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 0.78em; background: rgba(255,255,255,0.08); color: #b0b0b0; }
+        .fix-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 0.78em; }
+        .fix-badge.auto { background: rgba(38,222,129,0.15); color: #26de81; }
+        .fix-badge.manual { background: rgba(255,165,2,0.15); color: #ffa502; }
+        .comp-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; padding: 10px 15px; background: rgba(0,0,0,0.15); border-radius: 6px; }
+        .comp-toolbar .toolbar-info { flex: 1; color: #b0b0b0; font-size: 0.9em; }
+        .expand-toggle { background: none; border: 1px solid rgba(255,255,255,0.15); color: #90a4ff; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.82em; }
+        .expand-toggle:hover { background: rgba(102,126,234,0.15); }
+
+        /* Loading spinner */
+        .loading-container {
+            text-align: center;
+            padding: 40px;
+            color: #a0a0a0;
+        }
+
+        .loading-container p {
+            color: #a0a0a0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header" style="text-align: left; padding: 15px 20px; margin-bottom: 15px;">
+            <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                <h2 id="clientNameHeader" style="margin: 0; font-size: 1.5em; color: #e0e0e0;">Loading...</h2>
+                <span id="issueCountBadge" style="display: none; background: #ff4757; color: white; padding: 4px 12px; border-radius: 12px; font-size: 0.85em; font-weight: 600;"></span>
+                <span id="scanCostBadge" style="display: none; background: rgba(72,199,116,0.2); color: #48c774; padding: 4px 12px; border-radius: 12px; font-size: 0.85em; font-weight: 600;"></span>
+            </div>
+        </div>
+
+        <!-- Unified Toolbar -->
+        <div class="card" style="padding: 10px 15px; margin-bottom: 10px;">
+            <div class="actions-bar" style="gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button onclick="window.location.href='/'" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85em;">
+                        ← Back
+                    </button>
+                    <button onclick="viewIncidentReport()" class="btn btn-outline" id="incidentReportBtn"
+                        style="display: none; padding: 6px 12px; font-size: 0.85em;">
+                        📋 Incident Report
+                    </button>
+                    <button onclick="showCliPrompt()" class="btn btn-outline" id="cliPromptBtn"
+                        style="padding: 6px 12px; font-size: 0.85em;"
+                        title="View and copy the CLI agent prompt for fixing these issues">
+                        🤖 CLI Prompt
+                    </button>
+                    <div class="dropdown" style="display: inline-block">
+                        <button class="btn btn-outline dropdown-btn" onclick="toggleDropdown(event)" style="padding: 6px 12px; font-size: 0.85em;">
+                            📥 Download ▼
+                        </button>
+                        <div class="dropdown-content">
+                            <a onclick="downloadStandaloneHTML()">🌐 Standalone HTML Report</a>
+                            <a onclick="exportPDF()">📄 PDF Report</a>
+                            <a onclick="downloadJSON()">📊 JSON Data</a>
+                            <a onclick="downloadCSV()">📈 CSV Export</a>
+                            <a onclick="downloadExecutiveSummary()">📋 Executive Summary</a>
+                        </div>
+                    </div>
+                    <span style="color: rgba(255,255,255,0.2); margin: 0 2px;">|</span>
+                    <button id="groupedViewBtn" onclick="switchView('grouped')" class="btn btn-outline"
+                        style="padding: 6px 12px; font-size: 0.85em;">
+                        Grouped
+                    </button>
+                    <button id="listViewBtn" onclick="switchView('list')" class="btn"
+                        style="padding: 6px 12px; font-size: 0.85em;">
+                        List
+                    </button>
+                </div>
+                <div id="fixButtonsGroup" style="display: flex; align-items: center; gap: 8px;">
+                    <button id="selectAllBtn" onclick="selectAllIssues()" class="btn btn-outline" style="display:none; padding: 6px 12px; font-size: 0.85em;">
+                        Select All
+                    </button>
+                    <button id="deselectAllBtn" onclick="deselectAllIssues()" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85em;">
+                        Deselect All
+                    </button>
+                    <button id="startFixBtn" onclick="startFixWorkflow()" class="btn"
+                        title="Review and apply fixes to selected issues" style="padding: 6px 12px; font-size: 0.85em;">
+                        📝 Fix Selected (<span id="selectedCount">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fix Status Banner -->
+        <div id="fixStatusBanner" style="display: none"></div>
+
+        <!-- Summary Stats -->
+        <div id="summaryStats" class="card"></div>
+
+        <!-- Issues by Severity -->
+        <div id="issuesContainer"></div>
+
+        <!-- Manual Review Required -->
+        <div id="manualIssuesContainer"></div>
+
+        <!-- Dismissed Findings (False Positives) -->
+        <div id="dismissedFindingsContainer"></div>
+
+        <!-- CLI Fix Agent Prompt Modal -->
+        <div id="cliPromptModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:9999; overflow-y:auto; padding:20px;" role="dialog" aria-modal="true" aria-labelledby="cliPromptTitle">
+            <div style="max-width:900px; margin:40px auto; background:#1a1a2e; border:1px solid rgba(255,255,255,0.15); border-radius:12px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+                <!-- Modal header -->
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3);">
+                    <div>
+                        <h3 id="cliPromptTitle" style="margin:0; color:#e0e0e0; font-size:1.1em;">🤖 CLI Fix Agent Prompt</h3>
+                        <p style="margin:4px 0 0; color:#888; font-size:0.8em;">Paste into Claude CLI from your WordPress working folder (alongside CLAUDE.md)</p>
+                    </div>
+                    <button onclick="closeCliPrompt()" style="background:none; border:none; color:#aaa; font-size:1.5em; cursor:pointer; padding:4px 10px; line-height:1;" aria-label="Close modal">✕</button>
+                </div>
+                <!-- Action bar -->
+                <div style="display:flex; align-items:center; gap:8px; padding:10px 20px; background:rgba(0,0,0,0.2); border-bottom:1px solid rgba(255,255,255,0.08); flex-wrap:wrap;">
+                    <button onclick="copyCliPrompt()" id="copyPromptBtn" class="btn" style="padding:6px 14px; font-size:0.85em;">📋 Copy Prompt</button>
+                    <button onclick="downloadCliPrompt()" class="btn btn-outline" style="padding:6px 14px; font-size:0.85em;">⬇ Download .md</button>
+                    <span id="copyFeedback" style="color:#48c774; font-size:0.85em; display:none; font-weight:600;">✓ Copied!</span>
+                </div>
+                <!-- Loading -->
+                <div id="cliPromptLoading" style="padding:60px 20px; text-align:center; color:#888;">
+                    <div style="font-size:2em; margin-bottom:12px;">⏳</div>
+                    <div>Generating prompt from findings...</div>
+                </div>
+                <!-- Prompt content -->
+                <div id="cliPromptContent" style="display:none;">
+                    <pre id="cliPromptText" style="margin:0; padding:20px; background:#0d1117; color:#c9d1d9; font-family:'Fira Code','Cascadia Code','Consolas',monospace; font-size:0.82em; line-height:1.6; overflow-x:auto; white-space:pre-wrap; word-break:break-word; max-height:65vh; overflow-y:auto;"></pre>
+                </div>
+                <!-- Error -->
+                <div id="cliPromptError" style="display:none; padding:40px 20px; text-align:center; color:#ff4757;">
+                    <div style="font-size:2em; margin-bottom:12px;">⚠️</div>
+                    <div id="cliPromptErrorMsg" style="margin-bottom:16px;">Failed to load prompt.</div>
+                    <button onclick="showCliPrompt(true)" class="btn btn-outline" style="padding:6px 14px; font-size:0.85em;">Retry</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="loading-container">
+            <div class="spinner"></div>
+            <p>Loading security reports...</p>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        let jobId = null;
+        let allIssues = [];
+        let selectedIssues = new Set();
+        let reportData = null;
+        let currentView = "grouped"; // 'grouped' or 'list'
+        let currentSeverityFilter = null; // 'critical', 'high', 'medium', 'low', 'malware', 'vulnerable', or null
+
+        // Get job ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        jobId = urlParams.get("job");
+
+        if (!jobId) {
+            showToast("No job ID provided", "error");
+            window.location.href = "/";
+        }
+
+        // Load reports on page load
+        document.addEventListener("DOMContentLoaded", () => {
+            loadReports();
+        });
+
+        async function loadReports() {
+            try {
+                const response = await fetch(
+                    `/api/reports/${jobId}/parsed`,
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to load reports");
+                }
+
+                const data = await response.json();
+
+                // Check for existing fixes
+                await checkFixHistory();
+
+                // Check if incident report exists
+                await checkIncidentReport();
+
+                displayReports(data);
+
+                document.getElementById("loadingSpinner").style.display =
+                    "none";
+            } catch (error) {
+                console.error("Error loading reports:", error);
+                showToast(
+                    "Failed to load reports: " + error.message,
+                    "error",
+                );
+                document.getElementById("loadingSpinner").style.display =
+                    "none";
+            }
+        }
+
+        async function checkIncidentReport() {
+            try {
+                const response = await fetch(
+                    `/api/reports/${jobId}/incident`,
+                );
+                if (response.ok) {
+                    document.getElementById(
+                        "incidentReportBtn",
+                    ).style.display = "inline-block";
+                }
+            } catch (error) {
+                // No incident report available
+                console.log("No incident report available");
+            }
+        }
+
+        function viewIncidentReport() {
+            window.open(
+                `/static/incident-report.html?job=${jobId}`,
+                "_blank",
+            );
+        }
+
+        // Clean client name: mirrors backend logic for already-stored jobs
+        function cleanClientName(raw) {
+            if (!raw) return "Unknown";
+            let name = raw;
+            // Strip file extensions
+            name = name.replace(/\.(zip|tar\.gz|tar\.bz2|tar|gz)$/, "");
+            // WP Engine pattern: site-archive-{name}-{env}-{timestamp}-{hash}
+            const wpEngineMatch = name.match(
+                /^site-archive-(.+?)-(live|staging|dev|production)-\d{10,}-[A-Za-z0-9]+/
+            );
+            if (wpEngineMatch) {
+                name = wpEngineMatch[1];
+            } else {
+                // Strip site-archive- prefix
+                name = name.replace(/^site-archive-/, "");
+                // Generic hosting suffixes
+                name = name.replace(/[-_](backup|wpengine|flywheel|kinsta).*$/, "");
+            }
+            name = name.replace(/[^a-zA-Z0-9-]/g, "");
+            return name || "Unknown";
+        }
+
+        function displayReports(data) {
+            // Store data globally for view switching
+            reportData = data;
+
+            // Extract issues from components if top-level issues array is empty
+            if ((!data.issues || data.issues.length === 0) && data.components) {
+                const allComps = [
+                    ...(data.components.malware || []),
+                    ...(data.components.vulnerable || []),
+                    ...(data.components.low_risk || []),
+                ];
+                const extracted = [];
+                allComps.forEach(function(comp) {
+                    (comp.issues || []).forEach(function(issue) {
+                        extracted.push(issue);
+                    });
+                });
+                if (extracted.length > 0) {
+                    data.issues = extracted;
+                }
+            }
+
+            // Compute actual issue counts from loaded data
+            const totalIssues = (data.issues || []).length || data.stats?.total_issues || 0;
+            const apiCost = data.stats?.api_cost || 0;
+            const rawClientName = data.summary?.client_name || "Unknown";
+            const displayName = cleanClientName(rawClientName);
+
+            // Update header with clean client name and issue count badge
+            document.getElementById("clientNameHeader").textContent = displayName;
+
+            const badge = document.getElementById("issueCountBadge");
+            if (totalIssues > 0) {
+                badge.textContent = totalIssues + " issue" + (totalIssues !== 1 ? "s" : "");
+                badge.style.display = "inline-block";
+                // Color based on severity
+                const critCount = data.summary?.critical_components || 0;
+                const highCount = data.summary?.high_components || 0;
+                if (critCount > 0) badge.style.background = "#e74c3c";
+                else if (highCount > 0) badge.style.background = "#ff6348";
+                else badge.style.background = "#ffa502";
+            }
+
+            if (apiCost > 0) {
+                const costBadge = document.getElementById("scanCostBadge");
+                costBadge.textContent = "$" + apiCost.toFixed(2) + " scan cost";
+                costBadge.style.display = "inline-block";
+            }
+
+            // Change 5: Hide fix buttons if no auto-fixable issues
+            const hasAutoFixable = (data.issues || []).some(function(i) { return i.auto_fixable; });
+            const fixGroup = document.getElementById("fixButtonsGroup");
+            if (!hasAutoFixable) {
+                fixGroup.style.display = "none";
+            }
+
+            // Change 10: Compact warning banner — only for critical/high, single line
+            const criticalCount = data.summary?.critical_components || 0;
+            const highSevCount = data.summary?.high_components || 0;
+            if (criticalCount > 0 || highSevCount > 0) {
+                const parts = [];
+                if (criticalCount > 0) parts.push(criticalCount + " critical");
+                if (highSevCount > 0) parts.push(highSevCount + " high");
+                const warningDiv = document.createElement("div");
+                warningDiv.style.cssText = "background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3); border-radius: 6px; padding: 10px 15px; margin-bottom: 10px; color: #ff6b6b; font-weight: 600; font-size: 0.9em;";
+                warningDiv.textContent = "\u26a0\ufe0f " + parts.join(" / ") + " severity issues found \u2014 review recommended";
+                const summaryStats = document.getElementById("summaryStats");
+                summaryStats.parentNode.insertBefore(warningDiv, summaryStats.nextSibling);
+            }
+
+            // Change 6: Only show non-zero stat cards, more compact
+            const statEntries = [
+                { key: "critical", count: data.summary?.critical_components || 0, label: "Critical", cls: "critical" },
+                { key: "high", count: data.summary?.high_components || 0, label: "High", cls: "high" },
+                { key: "medium", count: data.summary?.medium_components || 0, label: "Medium", cls: "medium" },
+                { key: "low", count: data.summary?.low_components || 0, label: "Low", cls: "low" },
+                { key: "malware", count: data.summary?.malware_components || 0, label: "Malware", cls: "malware" },
+                { key: "vulnerable", count: data.summary?.vulnerable_components || 0, label: "Vulnerable", cls: "vulnerable" },
+            ].filter(function(e) { return e.count > 0; });
+
+            const summaryStatsEl = document.getElementById("summaryStats");
+            summaryStatsEl.textContent = ""; // Clear safely
+            if (statEntries.length > 0) {
+                const grid = document.createElement("div");
+                grid.className = "stats-grid";
+                grid.style.cssText = "gap: 10px; margin: 10px 0;";
+                statEntries.forEach(function(e) {
+                    const card = document.createElement("div");
+                    card.className = "stat-card " + e.cls;
+                    card.setAttribute("data-severity-filter", e.key);
+                    card.style.cssText = "padding: 12px 15px;";
+
+                    const num = document.createElement("div");
+                    num.className = "stat-number";
+                    num.style.cssText = "font-size: 1.6em; margin-bottom: 2px;";
+                    num.textContent = e.count;
+
+                    const lbl = document.createElement("div");
+                    lbl.className = "stat-label";
+                    lbl.style.cssText = "font-size: 0.8em;";
+                    lbl.textContent = e.label;
+
+                    card.appendChild(num);
+                    card.appendChild(lbl);
+                    grid.appendChild(card);
+                });
+                summaryStatsEl.appendChild(grid);
+            }
+
+            // Add click handlers to severity filter cards
+            document
+                .querySelectorAll(".stat-card[data-severity-filter]")
+                .forEach((card) => {
+                    card.style.cursor = "pointer";
+                    card.addEventListener("click", function () {
+                        const filterType = this.getAttribute(
+                            "data-severity-filter",
+                        );
+
+                        // Toggle active state
+                        if (this.classList.contains("active-filter")) {
+                            this.classList.remove("active-filter");
+                            currentSeverityFilter = null;
+                        } else {
+                            // Remove active from all cards
+                            document
+                                .querySelectorAll(".stat-card")
+                                .forEach((c) =>
+                                    c.classList.remove("active-filter"),
+                                );
+                            this.classList.add("active-filter");
+                            currentSeverityFilter = filterType;
+                        }
+
+                        // Re-render the view with the filter applied
+                        if (currentView === "grouped") {
+                            displayGroupedView(data);
+                        } else {
+                            displayListView(data);
+                        }
+                    });
+                });
+
+            // Store all issues
+            allIssues = data.issues || [];
+
+            // Render view based on current mode
+            if (currentView === "grouped") {
+                displayGroupedView(data);
+            } else {
+                displayListView(data);
+            }
+
+            // Display dismissed findings (false positives) - P1 Transparency Fix
+            displayDismissedFindings(data);
+
+            // Auto-select all auto-fixable issues
+            allIssues.forEach((issue) => {
+                if (issue.auto_fixable) {
+                    const issueId =
+                        issue.id ||
+                        `issue-${Math.random().toString(36).substr(2, 9)}`;
+                    selectedIssues.add(issueId);
+                }
+            });
+            updateSelectedCount();
+
+            // Display manual review issues separately (only in list view)
+            if (currentView === "list") {
+                const manualIssues = allIssues.filter(
+                    (i) => !i.auto_fixable,
+                );
+                if (manualIssues.length > 0) {
+                    let manualHtml = `
+                        <div class="card">
+                            <h2>⚠️ Requires Manual Review (${manualIssues.length})</h2>
+                            <p class="text-muted mb-3">These issues require manual intervention and cannot be automatically fixed.</p>
+                            <div class="issues-list">
+                                ${manualIssues.map((issue) => renderIssue(issue, true)).join("")}
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById(
+                        "manualIssuesContainer",
+                    ).innerHTML = manualHtml;
+                }
+            } else {
+                // Clear manual issues container in grouped view
+                document.getElementById("manualIssuesContainer").innerHTML =
+                    "";
+            }
+        }
+
+        function renderIssue(issue, isManual = false) {
+            const canFix = issue.auto_fixable && !isManual;
+            const issueId =
+                issue.id ||
+                `issue-${Math.random().toString(36).substr(2, 9)}`;
+            const categoryBadge = getCategoryBadge(issue);
+            const severity = (issue.severity || "LOW").toUpperCase();
+
+            // Severity colors
+            const severityColors = {
+                CRITICAL: "#e74c3c",
+                HIGH: "#ff6348",
+                MEDIUM: "#ffa502",
+                LOW: "#26de81",
+            };
+            const severityColor = severityColors[severity] || "#26de81";
+
+            // Severity tooltips
+            const severityTooltips = {
+                CRITICAL: "Immediate exploitation risk - fix urgently",
+                HIGH: "Significant security risk - fix soon",
+                MEDIUM: "Moderate risk - should be addressed",
+                LOW: "Minor issue - fix when convenient",
+            };
+            const severityTooltip = severityTooltips[severity] || "";
+
+            return `
+                <div class="issue-item ${severity.toLowerCase()}" data-issue-id="${issueId}" data-issue-data='${JSON.stringify(issue).replace(/'/g, "&apos;")}'
+                     style="border: 2px solid ${severityColor}; border-radius: 8px; padding: 20px; margin: 20px 0; background: rgba(255,255,255,0.05); box-shadow: 0 2px 8px rgba(0,0,0,0.3);">
+
+                    <!-- Issue Header with Badges -->
+                    <div style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid rgba(255,255,255,0.1);">
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+                            ${canFix
+                    ? `
+                                <input type="checkbox"
+                                       id="check-${issueId}"
+                                       class="issue-checkbox"
+                                       checked
+                                       onchange="toggleIssue('${issueId}')"
+                                       data-issue='${JSON.stringify(issue).replace(/'/g, "&apos;")}'>
+                            `
+                    : ""
+                }
+                            <span style="background: ${severityColor}; color: white; padding: 6px 12px; border-radius: 5px; font-weight: bold; font-size: 0.9em; cursor: help;" title="${severityTooltip}">
+                                ${severity}
+                            </span>
+                            ${categoryBadge}
+                            ${issue.auto_fixable
+                    ? `<span style="background: #26de81; color: white; padding: 6px 12px; border-radius: 5px; font-size: 0.85em;">
+                                    ✅ ${issue.auto_fix_classification || "AUTO_FIX"}
+                                    ${issue.auto_fix_confidence ? `(${issue.auto_fix_confidence}%)` : ""}
+                                </span>`
+                    : `<span style="background: #ffa502; color: white; padding: 6px 12px; border-radius: 5px; font-size: 0.85em;">
+                                    ⚠️ ${issue.auto_fix_classification || "MANUAL_REVIEW"}
+                                    ${issue.auto_fix_confidence ? `(${issue.auto_fix_confidence}%)` : ""}
+                                </span>`
+                }
+                        </div>
+                        <h4 style="margin: 10px 0 0 0; color: #e0e0e0; font-size: 1.15em; line-height: 1.4;">
+                            ${escapeHtml(issue.title || issue.description || issue.issue || "Security Issue")}
+                        </h4>
+                    </div>
+
+                    <!-- Attack Vector Section -->
+                    ${issue.attack_vector
+                    ? `
+                        <div style="margin: 20px 0; padding: 15px; background: rgba(255,193,7,0.15); border-left: 4px solid #ffc107; border-radius: 5px;">
+                            <strong style="color: #ffc107; display: block; margin-bottom: 8px;">🎯 Attack Vector:</strong>
+                            <p style="color: #e0e0e0; margin: 0; line-height: 1.6;">${escapeHtml(issue.attack_vector)}</p>
+                        </div>
+                    `
+                    : ""
+                }
+
+                    <!-- Impact Section -->
+                    ${issue.impact
+                    ? `
+                        <div style="margin: 20px 0; padding: 15px; background: rgba(220,53,69,0.15); border-left: 4px solid #dc3545; border-radius: 5px;">
+                            <strong style="color: #ff6b6b; display: block; margin-bottom: 8px;">💥 Impact:</strong>
+                            <p style="color: #e0e0e0; margin: 0; line-height: 1.6;">${escapeHtml(issue.impact)}</p>
+                        </div>
+                    `
+                    : ""
+                }
+
+                    <!-- File Location -->
+                    ${issue.file
+                    ? `
+                        <div style="margin: 20px 0; padding: 12px; background: rgba(33,150,243,0.15); border-left: 4px solid #2196F3; border-radius: 5px;">
+                            <strong style="color: #64b5f6; display: block; margin-bottom: 5px;">📁 File Location:</strong>
+                            <code style="color: #90caf9; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 3px; font-size: 0.9em; display: inline-block;">
+                                ${escapeHtml(issue.file)}${issue.line ? ":" + issue.line : ""}
+                            </code>
+                            ${issue.function
+                        ? `
+                                <div style="margin-top: 8px;">
+                                    <strong style="color: #64b5f6;">Function:</strong>
+                                    <code style="background: rgba(0,0,0,0.3); color: #90caf9; padding: 2px 6px; border-radius: 3px;">${escapeHtml(issue.function)}</code>
+                                </div>
+                            `
+                        : ""
+                    }
+                        </div>
+                    `
+                    : ""
+                }
+
+                    <!-- Code Sections -->
+                    <div style="margin: 20px 0;">
+                        ${issue.vulnerable_code
+                    ? `
+                            <details style="margin: 15px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden;">
+                                <summary style="padding: 12px 15px; background: rgba(231,76,60,0.15); cursor: pointer; font-weight: 600; color: #ff6b6b; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                    🔍 View Vulnerable Code
+                                </summary>
+                                <div style="padding: 15px; background: rgba(0,0,0,0.2);">
+                                    <pre style="margin: 0; background: #282c34; color: #abb2bf; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 0.9em;"><code>${escapeHtml(issue.vulnerable_code)}</code></pre>
+                                </div>
+                            </details>
+                        `
+                    : ""
+                }
+
+                        ${issue.current_code
+                    ? `
+                            <details style="margin: 15px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden;">
+                                <summary style="padding: 12px 15px; background: rgba(102,126,234,0.15); cursor: pointer; font-weight: 600; color: #90a4ff; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                    📄 View Current Code
+                                </summary>
+                                <div style="padding: 15px; background: rgba(0,0,0,0.2);">
+                                    <pre style="margin: 0; background: #282c34; color: #abb2bf; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 0.9em;"><code>${escapeHtml(issue.current_code)}</code></pre>
+                                </div>
+                            </details>
+                        `
+                    : ""
+                }
+
+                        ${issue.fix || issue.recommended_fix
+                    ? `
+                            <details style="margin: 15px 0; border: 1px solid #26de81; border-radius: 5px; overflow: hidden;">
+                                <summary style="padding: 12px 15px; background: rgba(38,222,129,0.15); cursor: pointer; font-weight: 600; color: #26de81; border-bottom: 1px solid rgba(38,222,129,0.3);">
+                                    ✅ View Recommended Fix
+                                </summary>
+                                <div style="padding: 15px; background: rgba(0,0,0,0.2);">
+                                    <pre style="margin: 0; background: #282c34; color: #98c379; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 0.9em;"><code>${escapeHtml(issue.fix || issue.recommended_fix)}</code></pre>
+                                </div>
+                            </details>
+                        `
+                    : ""
+                }
+
+                        ${issue.fixed_code && canFix
+                    ? `
+                            <details style="margin: 15px 0; border: 1px solid #26de81; border-radius: 5px; overflow: hidden;">
+                                <summary style="padding: 12px 15px; background: rgba(38,222,129,0.15); cursor: pointer; font-weight: 600; color: #26de81; border-bottom: 1px solid rgba(38,222,129,0.3);">
+                                    🔧 View Proposed Auto-Fix
+                                </summary>
+                                <div style="padding: 15px; background: rgba(0,0,0,0.2);">
+                                    <pre style="margin: 0; background: #282c34; color: #98c379; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 0.9em;"><code>${escapeHtml(issue.fixed_code)}</code></pre>
+                                </div>
+                            </details>
+                        `
+                    : ""
+                }
+                    </div>
+
+                    <!-- Recommendation Section -->
+                    ${issue.recommendation
+                    ? `
+                        <div style="margin: 20px 0 0 0; padding: 15px; background: rgba(33,150,243,0.15); border-left: 4px solid #2196F3; border-radius: 5px;">
+                            <strong style="color: #64b5f6; display: block; margin-bottom: 8px;">💡 Recommendation:</strong>
+                            <p style="color: #e0e0e0; margin: 0; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(issue.recommendation)}</p>
+                        </div>
+                    `
+                    : ""
+                }
+
+                    <!-- Auto-Fix Assessment Section -->
+                    ${issue.auto_fix_classification ||
+                    issue.auto_fix_reasoning
+                    ? `
+                        <details style="margin: 20px 0; border: 1px solid ${issue.auto_fixable ? "#26de81" : "#ffa502"}; border-radius: 5px; overflow: hidden;">
+                            <summary style="padding: 12px 15px; background: ${issue.auto_fixable ? "rgba(38,222,129,0.15)" : "rgba(255,165,2,0.15)"}; cursor: pointer; font-weight: 600; color: ${issue.auto_fixable ? "#26de81" : "#ffa502"}; border-bottom: 1px solid ${issue.auto_fixable ? "rgba(38,222,129,0.3)" : "rgba(255,165,2,0.3)"};">
+                                🤖 View Auto-Fix Assessment
+                            </summary>
+                            <div style="padding: 15px; background: rgba(0,0,0,0.2);">
+                                ${issue.auto_fix_classification
+                        ? `
+                                    <div style="margin-bottom: 15px;">
+                                        <strong style="display: block; margin-bottom: 5px; color: #e0e0e0;">Classification:</strong>
+                                        <span style="background: ${issue.auto_fixable ? "#26de81" : "#ffa502"}; color: white; padding: 6px 12px; border-radius: 5px; font-size: 0.9em;">
+                                            ${issue.auto_fix_classification}
+                                        </span>
+                                    </div>
+                                `
+                        : ""
+                    }
+
+                                ${issue.auto_fix_confidence
+                        ? `
+                                    <div style="margin-bottom: 15px;">
+                                        <strong style="display: block; margin-bottom: 8px; color: #e0e0e0;">Confidence:</strong>
+                                        <div style="background: rgba(255,255,255,0.1); height: 24px; border-radius: 12px; overflow: hidden; position: relative;">
+                                            <div style="background: ${getConfidenceColor(issue.auto_fix_confidence)}; width: ${issue.auto_fix_confidence}%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.85em;">
+                                                ${issue.auto_fix_confidence}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                `
+                        : ""
+                    }
+
+                                ${issue.auto_fix_reasoning
+                        ? `
+                                    <div>
+                                        <strong style="display: block; margin-bottom: 8px; color: #e0e0e0;">Analysis:</strong>
+                                        <p style="margin: 0; color: #a0a0a0; line-height: 1.6; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 5px; white-space: pre-wrap;">
+                                            ${escapeHtml(issue.auto_fix_reasoning)}
+                                        </p>
+                                    </div>
+                                `
+                        : ""
+                    }
+                            </div>
+                        </details>
+                    `
+                    : ""
+                }
+
+                    <!-- WPScan Remediation Lookup Section -->
+                    <div id="wpscan-${issueId}" style="margin: 20px 0;">
+                        <button onclick="lookupWPScanRemediation('${issueId}')"
+                                class="btn btn-wpscan"
+                                style="width: 100%; padding: 12px; background: #2196F3 !important; color: white !important; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">
+                            🔍 Get Fix Details from WPScan Database
+                        </button>
+                        <div id="wpscan-results-${issueId}" style="display: none; margin-top: 15px;"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function groupIssuesByFile(issues) {
+            const groups = {};
+            issues.forEach(issue => {
+                const title = issue.title || issue.description || 'Security Issue';
+                const file = issue.file || 'unknown';
+                const key = title + '||' + file;
+                if (!groups[key]) {
+                    groups[key] = {
+                        key: key,
+                        title: title,
+                        file: file,
+                        severity: (issue.severity || 'LOW').toUpperCase(),
+                        category: issue.category || issue.type || '',
+                        auto_fixable: issue.auto_fixable || false,
+                        issues: []
+                    };
+                }
+                groups[key].issues.push(issue);
+                // Promote severity to highest found
+                const sevOrder = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+                const currentSev = (issue.severity || 'LOW').toUpperCase();
+                if ((sevOrder[currentSev] || 0) > (sevOrder[groups[key].severity] || 0)) {
+                    groups[key].severity = currentSev;
+                }
+                if (issue.auto_fixable) groups[key].auto_fixable = true;
+            });
+            return Object.values(groups);
+        }
+
+        function renderIssueTable(issues, options = {}) {
+            const { showCheckboxes = false } = options;
+            const grouped = groupIssuesByFile(issues);
+
+            // Sort groups: CRITICAL first, then HIGH, MEDIUM, LOW
+            const sevOrder = { CRITICAL: 1, HIGH: 2, MEDIUM: 3, LOW: 4 };
+            grouped.sort((a, b) => (sevOrder[a.severity] || 99) - (sevOrder[b.severity] || 99));
+
+            const severityColors = { CRITICAL: '#e74c3c', HIGH: '#ff6348', MEDIUM: '#ffa502', LOW: '#26de81' };
+
+            let html = '<table class="issue-table"><thead><tr>';
+            if (showCheckboxes) html += '<th style="width:30px;"></th>';
+            html += '<th style="width:75px;">Severity</th>';
+            html += '<th>File : Line</th>';
+            html += '<th>Issue</th>';
+            html += '<th style="width:90px;">Category</th>';
+            html += '<th style="width:90px;">Fix Status</th>';
+            html += '</tr></thead><tbody>';
+
+            grouped.forEach((group, gIdx) => {
+                const severity = group.severity;
+                const sevLower = severity.toLowerCase();
+                const isMulti = group.issues.length > 1;
+                const representative = group.issues[0];
+                const rowId = `row-${gIdx}`;
+                const cat = representative.category || representative.type || group.category || '';
+                const catBadge = cat ? `<span class="cat-badge">${escapeHtml(cat)}</span>` : '';
+                const anyAutoFixable = group.issues.some(i => i.auto_fixable);
+                const fixBadge = anyAutoFixable
+                    ? '<span class="fix-badge auto">Auto-fix</span>'
+                    : '<span class="fix-badge manual">Manual</span>';
+                const groupTitle = escapeHtml(group.title);
+                const countBadge = isMulti ? `<span class="count-badge">${group.issues.length}x</span>` : '';
+
+                // File:Line display — for multi-issue groups, show file with location count
+                let fileDisplay;
+                if (isMulti) {
+                    fileDisplay = escapeHtml(group.file) + ` <span style="color:#64748b; font-size:0.85em;">(${group.issues.length} locations)</span>`;
+                } else {
+                    const line = representative.line ? ':' + representative.line : '';
+                    fileDisplay = escapeHtml(representative.file || group.file) + line;
+                }
+
+                // Summary row
+                html += `<tr class="issue-row" data-detail="${rowId}" onclick="toggleDetailRow('${rowId}', this)">`;
+                if (showCheckboxes) {
+                    html += `<td onclick="event.stopPropagation()">`;
+                    // Render hidden checkboxes for ALL issues in group (preserves checkbox contract)
+                    group.issues.forEach(issue => {
+                        const issueId = issue.id || `issue-${Math.random().toString(36).substr(2, 9)}`;
+                        if (issue.auto_fixable) {
+                            html += `<input type="checkbox" id="check-${issueId}" class="issue-checkbox" checked onchange="toggleIssue('${issueId}')" data-issue='${JSON.stringify(issue).replace(/'/g, "&apos;")}' ${isMulti ? 'style="display:none;"' : ''}>`;
+                        }
+                    });
+                    // For multi-issue groups with auto-fixable issues, show a master checkbox
+                    if (isMulti && anyAutoFixable) {
+                        const groupCheckboxes = group.issues.filter(i => i.auto_fixable).map(i => i.id || '').join(',');
+                        html += `<input type="checkbox" checked onchange="this.closest('td').querySelectorAll('.issue-checkbox').forEach(cb => { cb.checked = this.checked; cb.dispatchEvent(new Event('change')); })">`;
+                    }
+                    html += '</td>';
+                }
+                html += `<td><span class="sev-badge ${sevLower}">${severity}</span></td>`;
+                html += `<td class="file-col">${fileDisplay}</td>`;
+                html += `<td>${groupTitle}${countBadge}</td>`;
+                html += `<td>${catBadge}</td>`;
+                html += `<td>${fixBadge}</td>`;
+                html += '</tr>';
+
+                // Detail row (hidden by default)
+                html += `<tr class="detail-row" id="detail-${rowId}"><td colspan="${showCheckboxes ? 6 : 5}"><div class="detail-panel">`;
+
+                // For multi-issue groups, show all locations
+                if (isMulti) {
+                    const lines = group.issues.map(i => i.line).filter(Boolean);
+                    if (lines.length > 0) {
+                        html += `<div class="detail-section"><div class="detail-label">Locations (${lines.length})</div><div class="detail-content" style="font-family:monospace; font-size:0.9em; line-height:1.8;">`;
+                        html += escapeHtml(group.file) + ' — lines: ' + lines.map(l => `<span style="background:#1e293b; padding:2px 6px; border-radius:3px; margin:0 2px;">${l}</span>`).join(', ');
+                        html += '</div></div>';
+                    }
+                }
+
+                // Use representative issue for shared detail sections
+                const issue = representative;
+
+                // Description
+                if (issue.description) {
+                    html += `<div class="detail-section"><div class="detail-label">Description</div><div class="detail-content">${escapeHtml(issue.description)}</div></div>`;
+                }
+
+                // Triage reasoning
+                if (issue.triage_reasoning || issue.reasoning) {
+                    html += `<div class="detail-section"><div class="detail-label">Triage Analysis</div><div class="detail-content">${escapeHtml(issue.triage_reasoning || issue.reasoning)}</div></div>`;
+                }
+
+                // Attack vector
+                if (issue.attack_vector) {
+                    html += `<div class="detail-section"><div class="detail-label">Attack Vector</div><div class="detail-content">${escapeHtml(issue.attack_vector)}</div></div>`;
+                }
+
+                // Impact
+                if (issue.impact) {
+                    html += `<div class="detail-section"><div class="detail-label">Impact</div><div class="detail-content">${escapeHtml(issue.impact)}</div></div>`;
+                }
+
+                // CWE / OWASP
+                const refs = [];
+                if (issue.cwe) refs.push('CWE: ' + escapeHtml(String(issue.cwe)));
+                if (issue.owasp) refs.push('OWASP: ' + escapeHtml(String(issue.owasp)));
+                if (refs.length > 0) {
+                    html += `<div class="detail-section"><div class="detail-label">References</div><div class="detail-content">${refs.join(' &nbsp;|&nbsp; ')}</div></div>`;
+                }
+
+                // Recommendation
+                if (issue.recommendation) {
+                    html += `<div class="detail-section"><div class="detail-label">Recommendation</div><div class="detail-content" style="white-space: pre-wrap;">${escapeHtml(issue.recommendation)}</div></div>`;
+                }
+
+                // Auto-fix assessment
+                if (issue.auto_fix_classification || issue.auto_fix_reasoning) {
+                    html += '<div class="detail-section"><div class="detail-label">Auto-Fix Assessment</div><div class="detail-content">';
+                    if (issue.auto_fix_classification) {
+                        const fixColor = issue.auto_fixable ? '#26de81' : '#ffa502';
+                        html += `<span style="background:${fixColor}; color:white; padding:2px 8px; border-radius:4px; font-size:0.85em;">${escapeHtml(issue.auto_fix_classification)}</span>`;
+                        if (issue.auto_fix_confidence) html += ` <span style="color:#b0b0b0;">(${issue.auto_fix_confidence}% confidence)</span>`;
+                        html += '<br>';
+                    }
+                    if (issue.auto_fix_reasoning) {
+                        html += `<p style="margin-top:6px; color:#a0a0a0; line-height:1.5;">${escapeHtml(issue.auto_fix_reasoning)}</p>`;
+                    }
+                    html += '</div></div>';
+                }
+
+                html += '</div></td></tr>';
+            });
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function toggleDetailRow(rowId, clickedRow) {
+            const detailRow = document.getElementById('detail-' + rowId);
+            if (detailRow) {
+                detailRow.classList.toggle('show');
+                clickedRow.classList.toggle('expanded');
+            }
+        }
+
+        function toggleIssue(issueId) {
+            const checkbox = document.getElementById(`check-${issueId}`);
+            const issueData = JSON.parse(checkbox.dataset.issue);
+
+            if (checkbox.checked) {
+                selectedIssues.add(issueId);
+            } else {
+                selectedIssues.delete(issueId);
+            }
+
+            updateSelectedCount();
+        }
+
+        function selectAllIssues() {
+            const checkboxes = document.querySelectorAll(".issue-checkbox");
+            checkboxes.forEach((cb) => {
+                cb.checked = true;
+                const issueId = cb.id.replace("check-", "");
+                selectedIssues.add(issueId);
+            });
+            updateSelectedCount();
+            const selectBtn = document.getElementById("selectAllBtn");
+            const deselectBtn = document.getElementById("deselectAllBtn");
+            if (selectBtn) selectBtn.style.display = "none";
+            if (deselectBtn) deselectBtn.style.display = "inline-block";
+        }
+
+        function deselectAllIssues() {
+            const checkboxes = document.querySelectorAll(".issue-checkbox");
+            checkboxes.forEach((cb) => {
+                cb.checked = false;
+            });
+            selectedIssues.clear();
+            updateSelectedCount();
+            const selectBtn = document.getElementById("selectAllBtn");
+            const deselectBtn = document.getElementById("deselectAllBtn");
+            if (selectBtn) selectBtn.style.display = "inline-block";
+            if (deselectBtn) deselectBtn.style.display = "none";
+        }
+
+        function updateSelectedCount() {
+            const count = selectedIssues.size;
+            document.getElementById("selectedCount").textContent = count;
+            document.getElementById("startFixBtn").disabled = count === 0;
+        }
+
+        function exportPDF() {
+            // Open PDF export in new window (uses browser's print dialog)
+            window.open(`/api/reports/${jobId}/export`, "_blank");
+            showToast(
+                "\ud83d\udcc4 Opening print dialog \u2014 use 'Save as PDF' to export your report",
+                "info",
+            );
+        }
+
+        async function downloadJSON() {
+            // Find the JSON download link and show loading
+            const jsonLink = event ? event.currentTarget : null;
+            if (jsonLink) {
+                jsonLink.textContent = "\u23f3 Exporting JSON...";
+                jsonLink.style.pointerEvents = "none";
+            }
+            try {
+                const response = await fetch(
+                    `/api/reports/${jobId}/parsed`,
+                );
+                const data = await response.json();
+
+                // Create download link
+                const blob = new Blob([JSON.stringify(data, null, 2)], {
+                    type: "application/json",
+                });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `security-report-${jobId}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                showToast("Downloading JSON report...", "success");
+            } catch (error) {
+                showToast("Failed to download JSON report", "error");
+            } finally {
+                if (jsonLink) {
+                    jsonLink.textContent = "\ud83d\udcca JSON Data";
+                    jsonLink.style.pointerEvents = "";
+                }
+            }
+        }
+
+        async function downloadStandaloneHTML() {
+            // Show loading state on the link
+            const htmlLink = event ? event.currentTarget : null;
+            if (htmlLink) {
+                htmlLink.textContent = "\u23f3 Generating...";
+                htmlLink.style.pointerEvents = "none";
+            }
+            try {
+                showToast("Generating standalone HTML report...", "info");
+
+                const response = await fetch(
+                    `/api/reports/${jobId}/standalone-html`,
+                    {
+                        method: "POST",
+                    },
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Failed to generate standalone HTML report",
+                    );
+                }
+
+                const result = await response.json();
+                const htmlUrl =
+                    result.download_url || result.url || result.path;
+
+                // Download the generated HTML file
+                const downloadResponse = await fetch(htmlUrl);
+                const htmlBlob = await downloadResponse.blob();
+                const url = window.URL.createObjectURL(htmlBlob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `security-report-${jobId}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                showToast(
+                    "Standalone HTML report downloaded successfully",
+                    "success",
+                );
+            } catch (error) {
+                console.error("Error downloading standalone HTML:", error);
+                showToast(
+                    "Failed to download standalone HTML report: " +
+                    error.message,
+                    "error",
+                );
+            } finally {
+                if (htmlLink) {
+                    htmlLink.textContent = "\ud83c\udf10 Standalone HTML Report";
+                    htmlLink.style.pointerEvents = "";
+                }
+            }
+        }
+
+        async function downloadCSV() {
+            // Show loading state on the link
+            const csvLink = event ? event.currentTarget : null;
+            if (csvLink) {
+                csvLink.textContent = "\u23f3 Exporting CSV...";
+                csvLink.style.pointerEvents = "none";
+            }
+            try {
+                const response = await fetch(
+                    `/api/reports/${jobId}/parsed`,
+                );
+                const data = await response.json();
+
+                // Convert issues to CSV format
+                const issues = data.issues || [];
+                const headers = [
+                    "ID",
+                    "Severity",
+                    "Category",
+                    "Title",
+                    "Component",
+                    "File",
+                    "Auto-Fixable",
+                ];
+                const rows = [headers.join(",")];
+
+                issues.forEach((issue) => {
+                    const row = [
+                        issue.id || "",
+                        issue.severity || "",
+                        issue.category || "",
+                        (issue.title || "")
+                            .replace(/,/g, ";")
+                            .replace(/"/g, '""'),
+                        issue.component_name || "",
+                        issue.file_path || "",
+                        issue.auto_fixable ? "Yes" : "No",
+                    ];
+                    rows.push(row.map((field) => `"${field}"`).join(","));
+                });
+
+                // Create download
+                const csv = rows.join("\n");
+                const blob = new Blob([csv], { type: "text/csv" });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `security-report-${jobId}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                showToast("Downloading CSV report...", "success");
+            } catch (error) {
+                showToast("Failed to download CSV report", "error");
+            } finally {
+                if (csvLink) {
+                    csvLink.textContent = "\ud83d\udcc8 CSV Export";
+                    csvLink.style.pointerEvents = "";
+                }
+            }
+        }
+
+        async function downloadExecutiveSummary() {
+            // Show loading state on the link
+            const summaryLink = event ? event.currentTarget : null;
+            if (summaryLink) {
+                summaryLink.textContent = "\u23f3 Generating Summary...";
+                summaryLink.style.pointerEvents = "none";
+            }
+            try {
+                const response = await fetch(
+                    `/api/reports/${jobId}/parsed`,
+                );
+                const data = await response.json();
+
+                // Create executive summary text
+                const stats = data.stats || {};
+                const components = data.components || {};
+                let summary = `EXECUTIVE SUMMARY - WordPress Security Audit\n`;
+                summary += `${"=".repeat(60)}\n\n`;
+                summary += `Report Date: ${new Date().toLocaleDateString()}\n`;
+                summary += `Client: ${data.client_name || "N/A"}\n`;
+                summary += `Site: ${data.site_id || "N/A"}\n\n`;
+
+                summary += `FINDINGS OVERVIEW\n${"-".repeat(40)}\n`;
+                summary += `Total Issues: ${stats.total_issues || 0}\n`;
+                summary += `Critical: ${stats.critical || 0}\n`;
+                summary += `High: ${stats.high || 0}\n`;
+                summary += `Medium: ${stats.medium || 0}\n`;
+                summary += `Low: ${stats.low || 0}\n\n`;
+
+                summary += `COMPONENT ANALYSIS\n${"-".repeat(40)}\n`;
+                summary += `Malware Components: ${(components.malware || []).length}\n`;
+                summary += `Vulnerable Components: ${(components.vulnerable || []).length}\n`;
+                summary += `Low-Risk Components: ${(components.low_risk || []).length}\n\n`;
+
+                summary += `RECOMMENDED ACTIONS\n${"-".repeat(40)}\n`;
+                if (components.malware && components.malware.length > 0) {
+                    summary += `⚠️ IMMEDIATE ACTION REQUIRED:\n`;
+                    components.malware.forEach((comp) => {
+                        summary += `  - DELETE ${comp.component_type}: ${comp.display_name || comp.component_name}\n`;
+                    });
+                }
+
+                // Create download
+                const blob = new Blob([summary], { type: "text/plain" });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `executive-summary-${jobId}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                showToast("Downloading executive summary...", "success");
+            } catch (error) {
+                showToast("Failed to download executive summary", "error");
+            } finally {
+                if (summaryLink) {
+                    summaryLink.textContent = "\ud83d\udccb Executive Summary";
+                    summaryLink.style.pointerEvents = "";
+                }
+            }
+        }
+
+        async function checkFixHistory() {
+            try {
+                const response = await fetch(`/api/job/${jobId}/backups`);
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (data.has_fixes && data.backups.length > 0) {
+                    const lastBackup =
+                        data.backups[data.backups.length - 1];
+                    const timestamp = new Date(
+                        lastBackup.timestamp,
+                    ).toLocaleString();
+
+                    const bannerHtml = `
+                        <div class="card" style="background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%); color: white; margin-bottom: 20px;">
+                            <h2 style="color: white;">✅ Fixes Already Applied!</h2>
+                            <p style="margin: 15px 0;"><strong>Last fix session:</strong> ${timestamp}</p>
+                            <p style="margin: 10px 0;">
+                                <strong>Results:</strong> ${lastBackup.applied} applied |
+                                ${lastBackup.failed || 0} failed |
+                                ${lastBackup.skipped || 0} already clean
+                            </p>
+                            <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                                <a href="${lastBackup.download_url}" class="btn" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white;">
+                                    📥 Download Clean Backup (${lastBackup.size_mb?.toFixed(1) || "?"} MB)
+                                </a>
+                                <button onclick="rerunFixes()" class="btn" style="background: rgba(255,255,255,0.2); color: white; border: 2px solid white;">
+                                    🔄 Re-run Fixes
+                                </button>
+                            </div>
+                            <p style="margin-top: 15px; font-size: 0.9em; opacity: 0.9;">
+                                💡 <strong>Tip:</strong> No need to re-run fixes unless you've made changes. Download the clean backup above!
+                            </p>
+                        </div>
+                    `;
+
+                    document.getElementById("fixStatusBanner").innerHTML =
+                        bannerHtml;
+                    document.getElementById(
+                        "fixStatusBanner",
+                    ).style.display = "block";
+
+                    // Update the fix button text
+                    document.getElementById("startFixBtn").innerHTML =
+                        '🔄 Re-run Fixes (<span id="selectedCount">0</span>)';
+                }
+            } catch (error) {
+                console.error("Error checking fix history:", error);
+            }
+        }
+
+        function rerunFixes() {
+            // Just scroll to issues and let user select
+            document
+                .getElementById("issuesContainer")
+                .scrollIntoView({ behavior: "smooth" });
+            showToast(
+                'Select issues below and click "Re-run Fixes"',
+                "info",
+            );
+        }
+
+        async function startFixWorkflow() {
+            if (selectedIssues.size === 0) {
+                showToast(
+                    "Please select at least one issue to fix",
+                    "warning",
+                );
+                return;
+            }
+
+            // Gather selected issue data
+            const issuesToFix = [];
+            selectedIssues.forEach((issueId) => {
+                const checkbox = document.getElementById(
+                    `check-${issueId}`,
+                );
+                if (checkbox) {
+                    // Parse the issue data from the checkbox's data attribute
+                    try {
+                        const issueData = JSON.parse(
+                            checkbox.dataset.issue,
+                        );
+                        if (issueData) {
+                            issuesToFix.push(issueData);
+                        }
+                    } catch (e) {
+                        console.error(
+                            "Error parsing issue data for",
+                            issueId,
+                            e,
+                        );
+                    }
+                }
+            });
+
+            // Store in sessionStorage for fix page
+            sessionStorage.setItem(
+                "fixData",
+                JSON.stringify({
+                    jobId: jobId,
+                    issues: issuesToFix,
+                }),
+            );
+
+            // Navigate to fix page
+            window.location.href = `/fix.html?job=${jobId}`;
+        }
+
+        function showToast(message, type = "info") {
+            // Create toast element
+            const toast = document.createElement("div");
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            // Trigger animation
+            setTimeout(() => toast.classList.add("show"), 10);
+
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove("show");
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function toggleDropdown(event) {
+            event.stopPropagation();
+            const dropdown = event.currentTarget.nextElementSibling;
+            dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+        }
+
+        // Close dropdown when clicking outside
+        window.onclick = function (event) {
+            if (!event.target.matches('.dropdown-btn')) {
+                const dropdowns = document.getElementsByClassName("dropdown-content");
+                for (let i = 0; i < dropdowns.length; i++) {
+                    const openDropdown = dropdowns[i];
+                    if (openDropdown.style.display === "block") {
+                        openDropdown.style.display = "none";
+                    }
+                }
+            }
+        }
+
+        // Switch between grouped and list view
+
+        function switchView(view) {
+            currentView = view;
+
+            // Update button states
+            document.getElementById("groupedViewBtn").className =
+                view === "grouped" ? "btn" : "btn btn-outline";
+            document.getElementById("listViewBtn").className =
+                view === "list" ? "btn" : "btn btn-outline";
+
+            // Preserve compact button styling
+            document.getElementById("groupedViewBtn").style.cssText = "padding: 6px 12px; font-size: 0.85em;";
+            document.getElementById("listViewBtn").style.cssText = "padding: 6px 12px; font-size: 0.85em;";
+
+            // Re-render with current data
+            if (reportData) {
+                if (view === "grouped") {
+                    displayGroupedView(reportData);
+                } else {
+                    displayListView(reportData);
+                }
+                // Re-display dismissed findings after view switch - P1 Transparency Fix
+                displayDismissedFindings(reportData);
+            }
+        }
+
+        // Download standalone HTML report
+        function downloadHTMLReport() {
+            if (!reportData) {
+                showToast(
+                    "⚠️ No report data available to download",
+                    "warning",
+                );
+                return;
+            }
+
+            showToast("📦 Generating HTML report...", "info");
+
+            // Get the current view HTML
+            const issuesHTML =
+                document.getElementById("issuesContainer").innerHTML;
+            const summaryHTML =
+                document.getElementById("summaryStats").innerHTML;
+            const clientName =
+                cleanClientName(reportData.summary?.client_name) || "WordPress Site";
+            const timestamp = new Date().toLocaleString();
+
+            // Create standalone HTML with embedded CSS
+            const standaloneHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Audit Report - ${clientName}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 4px solid #667eea;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 25px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            color: #333;
+        }
+
+        .card h3 {
+            margin: 20px 0 15px 0;
+            font-size: 1.4em;
+            color: #555;
+        }
+
+        .card h4 {
+            margin: 15px 0 10px 0;
+            color: #555;
+            font-size: 1.2em;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .stat-card.critical {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6348 100%);
+        }
+
+        .stat-card.high {
+            background: linear-gradient(135deg, #ff6348 0%, #ff7f50 100%);
+        }
+
+        .stat-card.medium {
+            background: linear-gradient(135deg, #ffa502 0%, #ffb142 100%);
+        }
+
+        .stat-card.low {
+            background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);
+        }
+
+        .stat-card.malware {
+            background: linear-gradient(135deg, #000000 0%, #303030 100%);
+        }
+
+        .stat-card.vulnerable {
+            background: linear-gradient(135deg, #ff9502 0%, #ffb347 100%);
+        }
+
+        .stat-card.active-filter {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3), 0 0 0 3px rgba(255, 255, 255, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:not(.active-filter) {
+            transition: all 0.3s ease;
+        }
+
+        /* Issue Table Layout */
+        .issue-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .issue-table th { background: #f1f3f5; color: #555; padding: 8px 12px; text-align: left; font-size: 0.85em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #dee2e6; }
+        .issue-row { cursor: pointer; transition: background 0.15s ease; }
+        .issue-row:hover { background: #f8f9fa; }
+        .issue-row td { padding: 8px 12px; border-bottom: 1px solid #eee; vertical-align: middle; font-size: 0.9em; color: #333; }
+        .issue-row.expanded { background: #eef2ff; }
+        .detail-row { display: none; }
+        .detail-row.show { display: table-row; }
+        .detail-row td { padding: 0; border-bottom: 1px solid #dee2e6; }
+        .detail-panel { padding: 16px 20px; background: #f8f9fa; }
+        .detail-panel .detail-section { margin-bottom: 12px; }
+        .detail-panel .detail-section:last-child { margin-bottom: 0; }
+        .detail-panel .detail-label { color: #667eea; font-weight: 600; font-size: 0.85em; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .detail-panel .detail-content { color: #444; font-size: 0.9em; line-height: 1.6; }
+        .sev-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 0.8em; color: white; text-align: center; min-width: 65px; }
+        .sev-badge.critical { background: #e74c3c; }
+        .sev-badge.high { background: #ff6348; }
+        .sev-badge.medium { background: #ffa502; }
+        .sev-badge.low { background: #26de81; }
+        .file-col { font-family: 'Courier New', Consolas, monospace; font-size: 0.85em; color: #2563eb; }
+        .count-badge { display: inline-block; background: #eef2ff; color: #667eea; padding: 2px 7px; border-radius: 10px; font-size: 0.8em; font-weight: 600; margin-left: 6px; }
+        .cat-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 0.78em; background: #f1f3f5; color: #666; }
+        .fix-badge { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 0.78em; }
+        .fix-badge.auto { background: #d4edda; color: #155724; }
+        .fix-badge.manual { background: #fff3cd; color: #856404; }
+        .comp-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; padding: 10px 15px; background: #f1f3f5; border-radius: 6px; }
+        .comp-toolbar .toolbar-info { flex: 1; color: #666; font-size: 0.9em; }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 1em;
+            opacity: 0.95;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', Consolas, Monaco, monospace;
+            font-size: 0.9em;
+            color: #c7254e;
+        }
+
+        pre {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            line-height: 1.5;
+            font-size: 0.9em;
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        /* Issue item styles matching inline styles */
+        .issue-item {
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .issue-item.critical {
+            border: 2px solid #e74c3c;
+        }
+
+        .issue-item.high {
+            border: 2px solid #ff6348;
+        }
+
+        .issue-item.medium {
+            border: 2px solid #ffa502;
+        }
+
+        .issue-item.low {
+            border: 2px solid #26de81;
+        }
+
+        details {
+            margin: 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        summary {
+            padding: 12px 15px;
+            background: #f8f9fa;
+            cursor: pointer;
+            font-weight: 600;
+            border-bottom: 1px solid #ddd;
+            list-style: none;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary:hover {
+            background: #e9ecef;
+        }
+
+        details[open] summary {
+            border-bottom: 1px solid #ddd;
+        }
+
+        details > div {
+            padding: 15px;
+            background: #fff;
+        }
+
+        .text-muted {
+            color: #666;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 3px solid #eee;
+            color: #999;
+            font-size: 1em;
+        }
+
+        .footer p {
+            margin: 8px 0;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .container {
+                box-shadow: none;
+                padding: 20px;
+            }
+            .btn {
+                display: none;
+            }
+            details {
+                border: 1px solid #ddd;
+            }
+            details[open] summary ~ * {
+                display: block;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .header h1 {
+                font-size: 2em;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 WordPress Security Audit Report</h1>
+            <p><strong>${clientName}</strong></p>
+            <p style="font-size: 0.95em; color: #999; margin-top: 10px;">Generated: ${timestamp}</p>
+        </div>
+
+        <div id="summary">
+            ${summaryHTML}
+        </div>
+
+        <div id="issues">
+            ${issuesHTML}
+        </div>
+
+        ${'<' + 'script>'}
+        function toggleDetailRow(rowId, clickedRow) {
+            var d = document.getElementById('detail-' + rowId);
+            if (d) { d.classList.toggle('show'); clickedRow.classList.toggle('expanded'); }
+        }
+        ${'</' + 'script>'}
+
+        <div class="footer">
+            <p style="font-weight: 600; margin-bottom: 10px;">📄 Standalone Security Audit Report</p>
+            <p>⚠️ This report contains sensitive security information - keep it secure</p>
+            <p style="font-size: 0.9em; margin-top: 10px; color: #aaa;">Best viewed in modern browsers (Chrome, Firefox, Safari, Edge)</p>
+        </div>
+    </div>
+</body>
+</html>`;
+
+            // Create download
+            const blob = new Blob([standaloneHTML], { type: "text/html" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `security-audit-${clientName.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-${Date.now()}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("✅ HTML report downloaded successfully!", "success");
+        }
+
+        // Get confidence color based on percentage
+        function getConfidenceColor(confidence) {
+            if (confidence >= 90) return "#26de81"; // Green - High confidence
+            if (confidence >= 70) return "#48c774"; // Light green - Good confidence
+            if (confidence >= 50) return "#ffa502"; // Orange - Medium confidence
+            return "#ff6348"; // Red - Low confidence
+        }
+
+        // Get category badge for issue
+        function getCategoryBadge(issue) {
+            const category = (
+                issue.category ||
+                issue.type ||
+                issue.malware_type ||
+                ""
+            ).toLowerCase();
+            const title = (issue.title || "").toLowerCase();
+
+            if (
+                category.includes("malware") ||
+                category.includes("backdoor") ||
+                title.includes("malware")
+            ) {
+                return '<span style="background: #000; color: #ff0; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px; font-weight: bold;">⚠️ MALWARE</span>';
+            } else if (category.includes("backdoor")) {
+                return '<span style="background: #ff4757; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px;">🚪 BACKDOOR</span>';
+            } else if (category.includes("sql") || title.includes("sql")) {
+                return '<span style="background: #e74c3c; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px;">💉 SQL</span>';
+            } else if (category.includes("xss") || title.includes("xss")) {
+                return '<span style="background: #f39c12; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px;">📜 XSS</span>';
+            } else if (category.includes("auth")) {
+                return '<span style="background: #3498db; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px;">🔐 AUTH</span>';
+            } else if (category.includes("file")) {
+                return '<span style="background: #9b59b6; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px;">📁 FILE</span>';
+            }
+            return "";
+        }
+
+        // Toggle component issues visibility
+        function toggleComponentIssues(componentId) {
+            const cleanId = componentId.replace(/[^a-zA-Z0-9-]/g, "");
+            const element = document.getElementById(`comp-${cleanId}`);
+            if (element) {
+                element.style.display =
+                    element.style.display === "none" ? "block" : "none";
+            }
+        }
+
+        // Delete component (plugin/theme)
+        async function deleteComponent(
+            componentType,
+            componentName,
+            componentPath,
+        ) {
+            if (
+                !confirm(
+                    `\u26a0\ufe0f WARNING: This will permanently delete the ${componentType} "${componentName}".\n\nThis action cannot be undone.\n\nAre you sure?`,
+                )
+            ) {
+                return;
+            }
+
+            // Show loading state on the delete button that was clicked
+            const deleteBtn = event ? event.currentTarget : null;
+            if (deleteBtn) {
+                deleteBtn.disabled = true;
+                deleteBtn.textContent = "\u23f3 Deleting...";
+            }
+
+            // Check if API endpoint exists
+            showToast(`Checking delete endpoint...`, "info");
+
+            try {
+                const response = await fetch(
+                    `/api/job/${jobId}/delete-component`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            component_type: componentType,
+                            component_name: componentName,
+                            component_path: componentPath,
+                        }),
+                    },
+                );
+
+                if (response.status === 404) {
+                    // API endpoint not implemented yet
+                    showToast(
+                        `⚠️ Delete API not implemented yet.\n\nTo manually delete:\nrm -rf ${componentPath}`,
+                        "warning",
+                    );
+                    console.log(
+                        "Manual deletion command:",
+                        `rm -rf ${componentPath}`,
+                    );
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast(
+                        `✅ Successfully deleted ${componentName}`,
+                        "success",
+                    );
+                    setTimeout(() => window.location.reload(), 2000);
+                } else {
+                    showToast(
+                        `❌ Failed to delete: ${result.error || "Unknown error"}`,
+                        "error",
+                    );
+                }
+            } catch (error) {
+                console.error("Delete error:", error);
+                // If fetch fails, likely the endpoint doesn't exist
+                showToast(
+                    `\u26a0\ufe0f Delete API not implemented.\n\nManual command:\nrm -rf ${componentPath}`,
+                    "warning",
+                );
+            } finally {
+                // Restore delete button state
+                if (deleteBtn) {
+                    deleteBtn.disabled = false;
+                    deleteBtn.textContent = "\u274c Delete " + componentType.charAt(0).toUpperCase() + componentType.slice(1);
+                }
+            }
+        }
+
+        // Auto-fix issues
+        async function autoFixIssues(issueIds) {
+            if (
+                !confirm(
+                    `This will automatically fix ${issueIds.length} issues.\n\nAre you sure?`,
+                )
+            ) {
+                return;
+            }
+
+            // Show loading state on button
+            const autoFixBtn = event ? event.currentTarget : null;
+            if (autoFixBtn) {
+                autoFixBtn.disabled = true;
+                autoFixBtn.textContent = "\u23f3 Applying Fixes...";
+            }
+
+            showToast(`Checking auto-fix endpoint...`, "info");
+
+            try {
+                const response = await fetch(`/api/job/${jobId}/auto-fix`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ issue_ids: issueIds }),
+                });
+
+                if (response.status === 404) {
+                    // API endpoint not implemented yet
+                    showToast(
+                        `⚠️ Auto-fix API not implemented yet.\n\nUse "Review & Fix Selected" for manual fixes`,
+                        "warning",
+                    );
+                    console.log("Issues to fix:", issueIds);
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast(
+                        `✅ Successfully fixed ${result.fixed_count || issueIds.length} issues`,
+                        "success",
+                    );
+                    setTimeout(() => window.location.reload(), 2000);
+                } else {
+                    showToast(
+                        `❌ Auto-fix failed: ${result.error || "Unknown error"}`,
+                        "error",
+                    );
+                }
+            } catch (error) {
+                console.error("Auto-fix error:", error);
+                // If fetch fails, likely the endpoint doesn't exist
+                showToast(
+                    `\u26a0\ufe0f Auto-fix API not implemented.\n\nUse "Review & Fix Selected" instead`,
+                    "warning",
+                );
+            } finally {
+                if (autoFixBtn) {
+                    autoFixBtn.disabled = false;
+                    autoFixBtn.textContent = "\ud83d\udd27 Auto-Fix Issues";
+                }
+            }
+        }
+
+        // Show/hide download dropdown
+        function toggleDownloadDropdown(event) {
+            event.stopPropagation();
+            const dropdown = event.currentTarget.nextElementSibling;
+            const isVisible = dropdown.style.display === "block";
+
+            // Hide all dropdowns
+            document
+                .querySelectorAll(".dropdown-content")
+                .forEach((d) => (d.style.display = "none"));
+
+            // Toggle this one
+            dropdown.style.display = isVisible ? "none" : "block";
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener("click", function (event) {
+            if (!event.target.closest(".dropdown")) {
+                document
+                    .querySelectorAll(".dropdown-content")
+                    .forEach((d) => (d.style.display = "none"));
+            }
+        });
+
+        // Display grouped component view
+        function displayGroupedView(data) {
+            // NEW: Use the updated component structure from component_grouper.py
+            const components = data.components || {};
+            const malwareComponents = components.malware || [];
+            const vulnerableComponents = components.vulnerable || [];
+            const lowRiskComponents = components.low_risk || [];
+
+            let html = "";
+
+            // Combine all components with their risk category
+            const allComponents = [
+                ...malwareComponents.map((c) => ({
+                    ...c,
+                    riskCategory: "malware",
+                    riskPriority: 1,
+                })),
+                ...vulnerableComponents.map((c) => ({
+                    ...c,
+                    riskCategory: "vulnerable",
+                    riskPriority: 2,
+                })),
+                ...lowRiskComponents.map((c) => ({
+                    ...c,
+                    riskCategory: "low_risk",
+                    riskPriority: 3,
+                })),
+            ];
+
+            // Apply severity filter if active
+            let filteredComponents = allComponents;
+            if (currentSeverityFilter) {
+                filteredComponents = allComponents.filter((comp) => {
+                    const severity_breakdown =
+                        comp.severity_breakdown || {};
+
+                    if (currentSeverityFilter === "malware") {
+                        return comp.riskCategory === "malware";
+                    } else if (currentSeverityFilter === "vulnerable") {
+                        return comp.riskCategory === "vulnerable";
+                    } else if (currentSeverityFilter === "critical") {
+                        return severity_breakdown.CRITICAL > 0;
+                    } else if (currentSeverityFilter === "high") {
+                        return (
+                            severity_breakdown.HIGH > 0 &&
+                            !severity_breakdown.CRITICAL
+                        );
+                    } else if (currentSeverityFilter === "medium") {
+                        return (
+                            severity_breakdown.MEDIUM > 0 &&
+                            !severity_breakdown.HIGH &&
+                            !severity_breakdown.CRITICAL
+                        );
+                    } else if (currentSeverityFilter === "low") {
+                        return (
+                            severity_breakdown.LOW > 0 &&
+                            !severity_breakdown.MEDIUM &&
+                            !severity_breakdown.HIGH &&
+                            !severity_breakdown.CRITICAL
+                        );
+                    }
+                    return true;
+                });
+            }
+
+            if (filteredComponents.length > 0) {
+                // Group components by TYPE (plugin, theme, core, etc.)
+                const componentsByType = {
+                    plugin: [],
+                    theme: [],
+                    core: [],
+                    other: [],
+                };
+
+                filteredComponents.forEach((comp) => {
+                    const compType = (
+                        comp.component_type ||
+                        comp.type ||
+                        "other"
+                    ).toLowerCase();
+                    if (componentsByType[compType]) {
+                        componentsByType[compType].push(comp);
+                    } else {
+                        componentsByType["other"].push(comp);
+                    }
+                });
+
+                // Sort within each type: malware first, then by critical count, then high, then medium
+                Object.keys(componentsByType).forEach((type) => {
+                    componentsByType[type].sort((a, b) => {
+                        // First, sort by risk priority (malware = 1, vulnerable = 2, low_risk = 3)
+                        if (a.riskPriority !== b.riskPriority)
+                            return a.riskPriority - b.riskPriority;
+
+                        // Then sort by severity counts (descending)
+                        const aSeverity = a.severity_breakdown || {};
+                        const bSeverity = b.severity_breakdown || {};
+
+                        // Primary: Critical count
+                        const criticalDiff =
+                            (bSeverity.CRITICAL || 0) -
+                            (aSeverity.CRITICAL || 0);
+                        if (criticalDiff !== 0) return criticalDiff;
+
+                        // Secondary: High count
+                        const highDiff =
+                            (bSeverity.HIGH || 0) - (aSeverity.HIGH || 0);
+                        if (highDiff !== 0) return highDiff;
+
+                        // Tertiary: Medium count
+                        const mediumDiff =
+                            (bSeverity.MEDIUM || 0) -
+                            (aSeverity.MEDIUM || 0);
+                        if (mediumDiff !== 0) return mediumDiff;
+
+                        // Quaternary: Low count
+                        return (bSeverity.LOW || 0) - (aSeverity.LOW || 0);
+                    });
+                });
+
+                // Change 7: No verbose explanation — the UI structure is self-evident
+
+                // Display each component type section
+                const typeConfig = {
+                    plugin: {
+                        icon: "🔌",
+                        label: "PLUGINS",
+                        color: "#667eea",
+                    },
+                    theme: {
+                        icon: "🎨",
+                        label: "THEMES",
+                        color: "#764ba2",
+                    },
+                    core: {
+                        icon: "⚙️",
+                        label: "CORE FILES",
+                        color: "#f39c12",
+                    },
+                    other: {
+                        icon: "📄",
+                        label: "OTHER FILES",
+                        color: "#95a5a6",
+                    },
+                };
+
+                Object.keys(typeConfig).forEach((type) => {
+                    const components = componentsByType[type];
+                    if (components.length === 0) return;
+
+                    const config = typeConfig[type];
+                    const totalIssues = components.reduce(
+                        (sum, c) => sum + (c.issues || []).length,
+                        0,
+                    );
+
+                    html += `
+                        <div class="card" style="border-left: 5px solid ${config.color}; margin: 25px 0; background: rgba(255,255,255,0.05);">
+                            <h2 style="color: ${config.color}; margin-bottom: 10px;">
+                                ${config.icon} ${config.label}
+                                <span style="font-size: 0.7em; color: #a0a0a0; font-weight: normal;">
+                                    (${components.length} component${components.length > 1 ? "s" : ""}, ${totalIssues} issue${totalIssues > 1 ? "s" : ""})
+                                </span>
+                            </h2>
+                        </div>
+                    `;
+
+                    components.forEach((comp) => {
+                        const compName = comp.display_name || "Unknown";
+                        const compType =
+                            comp.component_type || comp.type || "component";
+                        const compIssues = comp.issues || [];
+                        const compPath =
+                            comp.component_path || comp.path || "";
+                        const riskCategory = comp.riskCategory || "other";
+
+                        // Count severities
+                        const severityCounts = {
+                            CRITICAL: 0,
+                            HIGH: 0,
+                            MEDIUM: 0,
+                            LOW: 0,
+                        };
+                        compIssues.forEach((issue) => {
+                            const sev = (
+                                issue.severity || "LOW"
+                            ).toUpperCase();
+                            if (severityCounts[sev] !== undefined) {
+                                severityCounts[sev]++;
+                            }
+                        });
+
+                        // Determine styling based on risk category (compact labels)
+                        let compColor, compBadge, headerIcon;
+                        if (riskCategory === "malware") {
+                            compColor = "#000";
+                            compBadge = "MALWARE";
+                            headerIcon = "🚨";
+                        } else if (riskCategory === "vulnerable") {
+                            compColor = "#ff9502";
+                            compBadge = "VULNERABLE";
+                            headerIcon = "⚠️";
+                        } else {
+                            compColor = "#3498db";
+                            compBadge = "LOW RISK";
+                            headerIcon = "ℹ️";
+                        }
+
+                        // Change 8: Compact single-line component header
+                        let sevBadgesHtml = "";
+                        const sevColors = { CRITICAL: "#e74c3c", HIGH: "#ff6348", MEDIUM: "#ffa502", LOW: "#26de81" };
+                        ["CRITICAL", "HIGH", "MEDIUM", "LOW"].forEach(function(sev) {
+                            if (severityCounts[sev] > 0) {
+                                sevBadgesHtml += '<span style="background: ' + sevColors[sev] + '; color: white; padding: 2px 7px; border-radius: 3px; font-size: 0.78em;">' + severityCounts[sev] + ' ' + sev.charAt(0) + sev.slice(1).toLowerCase() + '</span>';
+                            }
+                        });
+
+                        html += `
+                            <div class="card" id="comp-${compName.replace(/[^a-zA-Z0-9]/g, "")}" style="border: 2px solid ${compColor}; border-radius: 8px; padding: 12px 15px; margin: 10px 0; background: rgba(255,255,255,0.05);">
+                                <div class="comp-toolbar" style="margin-bottom: 10px; padding: 6px 10px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap;">
+                                        <strong style="color: ${compColor}; text-transform: uppercase; font-size: 0.95em;">${headerIcon} ${compName}</strong>
+                                        <span style="background: ${compColor}; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.75em; font-weight: 600;">${compBadge}</span>
+                                        ${sevBadgesHtml}
+                                    </div>
+                                    <button class="btn" style="background: ${riskCategory === 'malware' ? '#000' : '#ff4757'}; color: white; padding: 5px 12px; font-size: 0.8em;"
+                                            onclick="deleteComponent('${compType}', '${compName.replace(/'/g, "\\'")}', '${compPath.replace(/'/g, "\\'")}')">
+                                        Delete ${compType.charAt(0).toUpperCase() + compType.slice(1)}
+                                    </button>
+                                </div>
+                    `;
+
+                        // Sort issues by severity (CRITICAL -> HIGH -> MEDIUM -> LOW)
+                        const severityOrder = { CRITICAL: 1, HIGH: 2, MEDIUM: 3, LOW: 4 };
+                        compIssues.sort((a, b) => {
+                            const sevA = (a.severity || 'LOW').toUpperCase();
+                            const sevB = (b.severity || 'LOW').toUpperCase();
+                            return (severityOrder[sevA] || 999) - (severityOrder[sevB] || 999);
+                        });
+
+                        html += renderIssueTable(compIssues, { showCheckboxes: true });
+
+                        html += `
+                        </div>
+                    `;
+                    });
+                });
+            }
+
+            // Display other issues not grouped (isolated issues)
+            let otherIssues = data.isolated_issues || [];
+
+            // Apply filter to isolated issues too
+            if (currentSeverityFilter && otherIssues.length > 0) {
+                otherIssues = otherIssues.filter((issue) => {
+                    const severity = (issue.severity || "LOW").toUpperCase();
+                    const category = (issue.category || "").toLowerCase();
+
+                    if (currentSeverityFilter === "malware") {
+                        return category === "malware";
+                    } else if (currentSeverityFilter === "vulnerable") {
+                        // Vulnerable = non-malware, non-low severity issues
+                        return category !== "malware" && (severity === "CRITICAL" || severity === "HIGH" || severity === "MEDIUM");
+                    } else if (currentSeverityFilter === "critical") {
+                        return severity === "CRITICAL";
+                    } else if (currentSeverityFilter === "high") {
+                        return severity === "HIGH";
+                    } else if (currentSeverityFilter === "medium") {
+                        return severity === "MEDIUM";
+                    } else if (currentSeverityFilter === "low") {
+                        return severity === "LOW";
+                    }
+                    return true;
+                });
+            }
+
+            if (otherIssues.length > 0) {
+                // Determine section title based on filter
+                let sectionTitle = "📋 Other Security Issues";
+                let sectionColor = "#95a5a6";
+                if (currentSeverityFilter === "malware") {
+                    sectionTitle = "🦠 Malware Files (Isolated)";
+                    sectionColor = "#636e72";
+                }
+
+                html += `
+                    <div class="card" style="background: rgba(255,255,255,0.05);">
+                        <h2 style="color: ${sectionColor};">${sectionTitle}</h2>
+                        <p style="color: #b0b0b0; margin-bottom: 20px;">
+                            Issues not associated with specific components (${otherIssues.length} issues)
+                        </p>
+                `;
+
+                html += renderIssueTable(otherIssues, { showCheckboxes: true });
+
+                html += `
+                    </div>
+                `;
+            }
+
+            // Fallback: if no components and no isolated issues, show all issues
+            if (allComponents.length === 0 && otherIssues.length === 0) {
+                const allIssues = data.issues || [];
+
+                if (allIssues.length > 0) {
+                    html += `
+                        <div class="card" style="background: rgba(255,255,255,0.05);">
+                            <h2 style="color: #667eea;">📋 All Security Issues</h2>
+                            <p style="color: #b0b0b0; margin-bottom: 20px;">
+                                Component grouping not available. Showing all ${allIssues.length} issues.
+                            </p>
+                    `;
+
+                    html += renderIssueTable(allIssues, { showCheckboxes: true });
+
+                    html += `
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="card" style="background: rgba(255,255,255,0.05);">
+                            <h2 style="color: #26de81;">✅ No Security Issues Found</h2>
+                            <p style="color: #b0b0b0;">Great! No security issues were detected in this scan.</p>
+                        </div>
+                    `;
+                }
+            }
+
+            document.getElementById("issuesContainer").innerHTML = html;
+        }
+
+        // Display traditional list view (keeping old implementation for backward compatibility)
+        function displayListView(data) {
+            // This is the existing code from displayReports - we'll reuse it
+            const allIssues = data.issues || [];
+            const issuesBySeverity = {
+                critical: [],
+                high: [],
+                medium: [],
+                low: [],
+            };
+
+            allIssues.forEach((issue) => {
+                const severity = (issue.severity || "low").toLowerCase();
+                if (issuesBySeverity[severity]) {
+                    issuesBySeverity[severity].push(issue);
+                }
+            });
+
+            let issuesHtml = "";
+            ["critical", "high", "medium", "low"].forEach((severity) => {
+                const issues = issuesBySeverity[severity];
+                if (issues.length === 0) return;
+
+                issuesHtml += `
+                    <div class="card">
+                        <h2 class="severity-header ${severity}">
+                            <span class="severity-badge ${severity}">${severity.toUpperCase()}</span>
+                            ${issues.length} Issue${issues.length > 1 ? "s" : ""}
+                        </h2>
+                        <div class="issues-list">
+                            ${renderIssueTable(issues, { showCheckboxes: true })}
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById("issuesContainer").innerHTML =
+                issuesHtml;
+        }
+
+        function toggleComponentIssues(compKey) {
+            // Split "type:name" and sanitize each part separately to match div ID format
+            const parts = compKey.split(":");
+            const elemId =
+                "comp-" +
+                parts[0] +
+                "-" +
+                parts[1].replace(/[^a-zA-Z0-9]/g, "");
+            const elem = document.getElementById(elemId);
+            if (elem) {
+                elem.style.display =
+                    elem.style.display === "none" ? "block" : "none";
+            }
+        }
+
+        // ========================================================================
+        // DISMISSED FINDINGS (FALSE POSITIVES) DISPLAY
+        // Added as part of P1 Report Transparency Fix
+        // ========================================================================
+
+        // Helper: Escape HTML to prevent XSS in code snippets
+        function escapeHtml(text) {
+            if (!text) return "";
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Toggle dismissed findings details visibility
+        function toggleDismissedDetails() {
+            const list = document.getElementById("dismissedFindingsList");
+            const btn = document.getElementById("toggleDismissedBtn");
+
+            if (list && btn) {
+                if (list.style.display === "none") {
+                    list.style.display = "block";
+                    btn.innerHTML =
+                        "<span>▲</span> Hide Dismissed Findings Details";
+                } else {
+                    list.style.display = "none";
+                    btn.innerHTML =
+                        "<span>▼</span> Show Dismissed Findings Details";
+                }
+            }
+        }
+
+        // Display dismissed findings (false positives)
+        function displayDismissedFindings(data) {
+            const dismissedContainer = document.getElementById(
+                "dismissedFindingsContainer",
+            );
+            if (!dismissedContainer) return;
+
+            const falsePositives = data.false_positives || [];
+            const fpCount =
+                data.false_positives_count || falsePositives.length;
+
+            // If no false positives, hide container
+            if (fpCount === 0) {
+                dismissedContainer.style.display = "none";
+                return;
+            }
+
+            // Show container
+            dismissedContainer.style.display = "block";
+
+            // Calculate stats from API data
+            const verifiedCount =
+                data.stats?.total_issues || data.issues?.length || 0;
+            const originalCount = verifiedCount + fpCount;
+
+            let html = `
+                <div class="card" style="background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); margin-top: 30px;">
+                    <div style="margin-bottom: 20px;">
+                        <h2 style="color: #a0a0a0; display: flex; align-items: center; gap: 10px; margin: 0 0 10px 0;">
+                            <span style="font-size: 1.3em;">🔍</span>
+                            Dismissed Findings (${fpCount})
+                        </h2>
+                        <p style="color: #b0b0b0; font-size: 0.95em; line-height: 1.6; margin: 0;">
+                            These findings were analyzed by AI triage and determined to be false positives.
+                            They are not actual vulnerabilities but were flagged for review.
+                        </p>
+                    </div>
+
+                    <!-- Stats Summary -->
+                    <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 150px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 6px; border-left: 4px solid #667eea;">
+                            <div style="font-size: 0.85em; color: #a0a0a0; margin-bottom: 5px;">Total Analyzed</div>
+                            <div style="font-size: 1.8em; font-weight: bold; color: #667eea;">${originalCount}</div>
+                        </div>
+                        <div style="flex: 1; min-width: 150px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 6px; border-left: 4px solid #26de81;">
+                            <div style="font-size: 0.85em; color: #a0a0a0; margin-bottom: 5px;">Verified Real</div>
+                            <div style="font-size: 1.8em; font-weight: bold; color: #26de81;">${verifiedCount}</div>
+                        </div>
+                        <div style="flex: 1; min-width: 150px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 6px; border-left: 4px solid #6c757d;">
+                            <div style="font-size: 0.85em; color: #a0a0a0; margin-bottom: 5px;">Dismissed</div>
+                            <div style="font-size: 1.8em; font-weight: bold; color: #a0a0a0;">${fpCount}</div>
+                        </div>
+                    </div>
+
+                    <!-- Toggle Button -->
+                    <button onclick="toggleDismissedDetails()" id="toggleDismissedBtn" style="width: 100%; padding: 12px; margin-bottom: 15px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.95em; color: #b0b0b0; transition: all 0.3s;">
+                        <span>▼</span> Show Dismissed Findings Details
+                    </button>
+
+                    <!-- Dismissed Findings List (Initially Hidden) -->
+                    <div id="dismissedFindingsList" style="display: none;">
+            `;
+
+            // Render each false positive
+            falsePositives.forEach((fp, index) => {
+                const severity = (fp.severity || "low").toLowerCase();
+                const severityColors = {
+                    critical: "#fc5c65",
+                    high: "#fd9644",
+                    medium: "#fed330",
+                    low: "#a4b0be",
+                };
+                const color = severityColors[severity] || "#a4b0be";
+
+                html += `
+                    <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-left: 4px solid #6c757d; border-radius: 6px; padding: 20px; margin-bottom: 15px;">
+                        <!-- Header -->
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center;">
+                            <span style="background: ${color}; color: white; padding: 4px 12px; border-radius: 12px; font-size: 0.8em; font-weight: 600;">${severity.toUpperCase()}</span>
+                            <span style="background: #6c757d; color: white; padding: 4px 12px; border-radius: 12px; font-size: 0.8em; font-weight: 600;">
+                                ✕ FALSE POSITIVE
+                            </span>
+                            <span style="background: rgba(255,255,255,0.1); color: #b0b0b0; padding: 4px 12px; border-radius: 12px; font-size: 0.8em;">${escapeHtml(fp.specialist || "Unknown")}</span>
+                        </div>
+
+                        <!-- Title -->
+                        <h3 style="margin: 0 0 15px 0; color: #e0e0e0; font-size: 1.1em;">${escapeHtml(fp.title || "Untitled Finding")}</h3>
+
+                        <!-- File Location -->
+                        <div style="margin-bottom: 12px;">
+                            <strong style="color: #a0a0a0;">File:</strong>
+                            <code style="background: rgba(0,0,0,0.3); color: #90caf9; padding: 4px 8px; border-radius: 4px; font-size: 0.9em;">${escapeHtml(fp.file || "Unknown")}:${fp.line || "?"}</code>
+                        </div>
+
+                        <!-- Code Snippet (if available) -->
+                        ${fp.vulnerable_code
+                        ? `
+                            <div style="margin-bottom: 15px;">
+                                <strong style="color: #a0a0a0;">Code Flagged:</strong>
+                                <pre style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 4px; overflow-x: auto; margin-top: 8px; border-left: 3px solid rgba(255,255,255,0.1);"><code style="font-size: 0.85em; color: #abb2bf;">${escapeHtml(fp.vulnerable_code)}</code></pre>
+                            </div>
+                        `
+                        : ""
+                    }
+
+                        <!-- Dismissal Reason -->
+                        <div style="background: rgba(255,255,255,0.05); border-left: 3px solid #6c757d; padding: 12px; border-radius: 4px; margin-bottom: 12px;">
+                            <strong style="color: #b0b0b0;">Why Dismissed:</strong>
+                            <p style="margin: 8px 0 0 0; color: #b0b0b0; line-height: 1.5;">${escapeHtml(fp.dismissed_reason || "Verified as false positive")}</p>
+                        </div>
+
+                        <!-- Full Triage Reasoning (Collapsible) -->
+                        <details style="margin-top: 12px;">
+                            <summary style="cursor: pointer; color: #667eea; font-weight: 600; padding: 8px 0;">
+                                📋 View Full Triage Analysis
+                            </summary>
+                            <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 4px; margin-top: 10px; font-size: 0.9em; line-height: 1.6; color: #b0b0b0;">
+                                ${escapeHtml(fp.triage_reasoning || "No detailed reasoning available.")}
+                            </div>
+                        </details>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            dismissedContainer.innerHTML = html;
+        }
+
+        // ========================================================================
+        // WPSCAN API INTEGRATION
+        // ========================================================================
+
+        // WPScan API Configuration (API key is server-side for security)
+        const WPSCAN_CONFIG = {
+            proxyUrl: "/api/wpscan/proxy",
+            cacheExpiry: 24 * 60 * 60 * 1000, // 24 hours
+        };
+
+        // Detect WordPress component from issue data
+        function detectComponent(issue) {
+            const filePath = issue.file || "";
+            const componentType = issue.component_type;
+
+            // Plugin detection
+            if (filePath.includes("wp-content/plugins/")) {
+                const match = filePath.match(
+                    /wp-content\/plugins\/([^\/]+)/,
+                );
+                if (match) {
+                    return { type: "plugin", slug: match[1] };
+                }
+            }
+
+            // Theme detection
+            if (filePath.includes("wp-content/themes/")) {
+                const match = filePath.match(
+                    /wp-content\/themes\/([^\/]+)/,
+                );
+                if (match) {
+                    return { type: "theme", slug: match[1] };
+                }
+            }
+
+            // WordPress core - check both component_type and file path patterns
+            if (
+                componentType === "core" ||
+                filePath.startsWith("wp-includes/") ||
+                filePath.startsWith("wp-admin/") ||
+                (filePath.startsWith("wp-content/") &&
+                    !filePath.includes("plugins/") &&
+                    !filePath.includes("themes/"))
+            ) {
+                return { type: "core", slug: null };
+            }
+
+            return null;
+        }
+
+        // Main function to lookup remediation from WPScan
+        async function lookupWPScanRemediation(issueId) {
+            // Show loading state on the WPScan button
+            const wpscanContainer = document.getElementById("wpscan-" + issueId);
+            const wpscanBtn = wpscanContainer ? wpscanContainer.querySelector("button") : null;
+            if (wpscanBtn) {
+                wpscanBtn.disabled = true;
+                wpscanBtn.textContent = "\u23f3 Fetching from WPScan Database...";
+            }
+
+            const issueElement = document.querySelector(
+                `[data-issue-id="${issueId}"]`,
+            );
+            if (!issueElement) {
+                console.error("Issue element not found:", issueId);
+                if (wpscanBtn) {
+                    wpscanBtn.disabled = false;
+                    wpscanBtn.textContent = "\ud83d\udd0d Get Fix Details from WPScan Database";
+                }
+                return;
+            }
+
+            const issue = JSON.parse(
+                issueElement.getAttribute("data-issue-data"),
+            );
+
+            console.log("WPScan lookup for issueId:", issueId);
+            console.log("Issue data:", issue);
+            console.log("Issue file path:", issue.file);
+
+            const component = detectComponent(issue);
+            console.log("Detected component:", component);
+
+            // Handle WordPress core separately
+            if (component && component.type === "core") {
+                showWPScanInfo(
+                    issueId,
+                    "WordPress Core File",
+                    "This is a WordPress core file. The recommended fix is to update WordPress to the latest version. WPScan API does not provide version-specific vulnerability data for core files.",
+                );
+                if (wpscanBtn) { wpscanBtn.style.display = "none"; }
+                return;
+            }
+
+            if (!component || !component.slug) {
+                showWPScanError(
+                    issueId,
+                    "Unable to detect plugin or theme from file path. WPScan lookup is only available for plugins and themes.",
+                );
+                if (wpscanBtn) {
+                    wpscanBtn.disabled = false;
+                    wpscanBtn.textContent = "\ud83d\udd0d Get Fix Details from WPScan Database";
+                }
+                return;
+            }
+
+            // Check cache first
+            const cacheKey = `wpscan_${component.type}_${component.slug}`;
+            const cached = getFromCache(cacheKey);
+            if (cached) {
+                console.log("Using cached WPScan data for", component.slug);
+                displayWPScanResults(issueId, cached, component);
+                return;
+            }
+
+            // Show loading state
+            showWPScanLoading(issueId);
+
+            // Call WPScan API via server-side proxy (keeps API key secure)
+            try {
+                const response = await fetch(WPSCAN_CONFIG.proxyUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ path: `${component.type}s/${component.slug}` }),
+                });
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        showWPScanError(
+                            issueId,
+                            `${component.type.charAt(0).toUpperCase() + component.type.slice(1)} "${component.slug}" not found in WPScan database. This might be a premium, custom, or very new ${component.type}.`,
+                        );
+                    } else if (response.status === 429) {
+                        showWPScanError(
+                            issueId,
+                            "API rate limit exceeded (25 requests/day on free tier). Please try again tomorrow or upgrade your WPScan plan.",
+                        );
+                    } else if (response.status === 401) {
+                        showWPScanError(
+                            issueId,
+                            "Invalid API key. Please check your WPScan API configuration.",
+                        );
+                    } else {
+                        showWPScanError(
+                            issueId,
+                            `API error: ${response.status} ${response.statusText}`,
+                        );
+                    }
+                    return;
+                }
+
+                const data = await response.json();
+                saveToCache(cacheKey, data);
+                displayWPScanResults(issueId, data, component);
+                updateQuotaDisplay();
+            } catch (error) {
+                console.error("WPScan API error:", error);
+                showWPScanError(
+                    issueId,
+                    `Network error: ${error.message}. Please check your internet connection.`,
+                );
+            }
+        }
+
+        // Display WPScan results
+        function displayWPScanResults(issueId, data, component) {
+            const componentData = data[component.slug];
+            if (!componentData) {
+                showWPScanError(
+                    issueId,
+                    "No data returned from WPScan API",
+                );
+                return;
+            }
+
+            const vulnerabilities = componentData.vulnerabilities || [];
+            let latestVersion = componentData.latest_version || "N/A";
+            const lastUpdated = componentData.last_updated
+                ? new Date(componentData.last_updated).toLocaleDateString()
+                : "N/A";
+            const friendlyName =
+                componentData.friendly_name || component.slug;
+            const popular = componentData.popular ? "⭐ Popular" : "";
+
+            // If no latest_version from WPScan, try to get the highest fixed_in version
+            let recommendedVersion = latestVersion;
+            if (latestVersion === "N/A" && vulnerabilities.length > 0) {
+                const fixedVersions = vulnerabilities
+                    .map((v) => v.fixed_in)
+                    .filter((v) => v && v !== "Not fixed" && v !== "N/A")
+                    .sort((a, b) => {
+                        // Simple version comparison
+                        const aParts = a.split(".").map(Number);
+                        const bParts = b.split(".").map(Number);
+                        for (
+                            let i = 0;
+                            i < Math.max(aParts.length, bParts.length);
+                            i++
+                        ) {
+                            const aNum = aParts[i] || 0;
+                            const bNum = bParts[i] || 0;
+                            if (aNum !== bNum) return bNum - aNum;
+                        }
+                        return 0;
+                    });
+                if (fixedVersions.length > 0) {
+                    recommendedVersion = fixedVersions[0];
+                }
+            }
+
+            let html = `
+                <div style="border: 2px solid #2196F3; border-radius: 8px; padding: 20px; background: rgba(33,150,243,0.1);">
+                    <h4 style="margin: 0 0 15px 0; color: #64b5f6; display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 1.5em;">📊</span>
+                        WPScan Database Results
+                    </h4>
+
+                    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+                        <div style="margin-bottom: 10px;">
+                            <strong style="color: #64b5f6;">Component:</strong>
+                            <span style="font-size: 1.1em; color: #e0e0e0;">${escapeHtml(friendlyName)}</span>
+                            ${popular ? `<span style="margin-left: 10px; background: #ffa502; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em;">${popular}</span>` : ""}
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                            <div>
+                                <strong style="color: #a0a0a0;">Latest Version:</strong>
+                                <div style="font-size: 1.1em; color: #26de81; font-weight: 600;">${escapeHtml(latestVersion)}</div>
+                            </div>
+                            <div>
+                                <strong style="color: #a0a0a0;">Last Updated:</strong>
+                                <div style="font-size: 1.1em; color: #b0b0b0;">${lastUpdated}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: ${vulnerabilities.length > 0 ? "rgba(255,193,7,0.15)" : "rgba(38,222,129,0.15)"}; padding: 15px; border-radius: 5px; margin-bottom: 15px; border-left: 4px solid ${vulnerabilities.length > 0 ? "#ffc107" : "#26de81"};">
+                        <strong style="color: ${vulnerabilities.length > 0 ? "#ffc107" : "#26de81"}; font-size: 1.1em;">
+                            ${vulnerabilities.length > 0 ? "⚠️" : "✅"} Known Vulnerabilities: ${vulnerabilities.length}
+                        </strong>
+                    </div>
+            `;
+
+            if (vulnerabilities.length > 0) {
+                html += `
+                    <div style="margin-top: 15px;">
+                        <h5 style="margin: 0 0 10px 0; color: #64b5f6;">Vulnerability Details:</h5>
+                `;
+
+                vulnerabilities.slice(0, 5).forEach((vuln, index) => {
+                    const cvss = vuln.cvss || {};
+                    const cvssScore = cvss.score || "N/A";
+                    const cvssColor =
+                        cvssScore >= 7
+                            ? "#e74c3c"
+                            : cvssScore >= 4
+                                ? "#ffa502"
+                                : "#26de81";
+                    const vulnType = vuln.vuln_type || "N/A";
+                    const fixedIn = vuln.fixed_in || "Not fixed";
+                    const title = vuln.title || "Vulnerability";
+                    const cveList = vuln.references?.cve || [];
+                    const urlList = vuln.references?.url || [];
+
+                    html += `
+                        <details style="margin: 10px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; overflow: hidden;">
+                            <summary style="padding: 12px; background: rgba(255,255,255,0.05); cursor: pointer; font-weight: 600; color: #e0e0e0;">
+                                <span style="color: ${cvssColor};">▶</span> ${index + 1}. ${escapeHtml(title)}
+                            </summary>
+                            <div style="padding: 15px; background: rgba(0,0,0,0.2);">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                                    <div>
+                                        <strong style="color: #a0a0a0; display: block; margin-bottom: 5px;">Fixed in Version:</strong>
+                                        <span style="background: #26de81; color: white; padding: 4px 10px; border-radius: 4px; font-weight: 600;">
+                                            ${escapeHtml(fixedIn)}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <strong style="color: #a0a0a0; display: block; margin-bottom: 5px;">CVSS Score:</strong>
+                                        <span style="background: ${cvssColor}; color: white; padding: 4px 10px; border-radius: 4px; font-weight: 600;">
+                                            ${cvssScore}/10
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div style="margin-bottom: 10px;">
+                                    <strong style="color: #a0a0a0;">Vulnerability Type:</strong>
+                                    <span style="background: rgba(33,150,243,0.2); color: #64b5f6; padding: 3px 8px; border-radius: 3px; margin-left: 5px;">
+                                        ${escapeHtml(vulnType)}
+                                    </span>
+                                </div>
+
+                                ${cveList.length > 0
+                            ? `
+                                    <div style="margin-bottom: 10px;">
+                                        <strong style="color: #a0a0a0;">CVE:</strong>
+                                        ${cveList.map((cve) => `<span style="background: rgba(255,193,7,0.2); color: #ffc107; padding: 3px 8px; border-radius: 3px; margin-left: 5px; font-family: monospace;">${escapeHtml(cve)}</span>`).join(" ")}
+                                    </div>
+                                `
+                            : ""
+                        }
+
+                                ${urlList.length > 0
+                            ? `
+                                    <div style="margin-top: 10px;">
+                                        <a href="${urlList[0]}" target="_blank" rel="noopener noreferrer"
+                                           style="display: inline-block; background: #2196F3; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; font-weight: 600;">
+                                            📖 View Full Details on WPScan →
+                                        </a>
+                                    </div>
+                                `
+                            : ""
+                        }
+                            </div>
+                        </details>
+                    `;
+                });
+
+                if (vulnerabilities.length > 5) {
+                    html += `
+                        <div style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; text-align: center; color: #a0a0a0;">
+                            <strong>... and ${vulnerabilities.length - 5} more ${vulnerabilities.length - 5 === 1 ? "vulnerability" : "vulnerabilities"}</strong>
+                        </div>
+                    `;
+                }
+
+                html += `</div>`;
+
+                // Recommendation
+                if (recommendedVersion !== "N/A") {
+                    html += `
+                        <div style="margin-top: 20px; padding: 15px; background: rgba(38,222,129,0.15); border-left: 4px solid #26de81; border-radius: 5px;">
+                            <strong style="color: #26de81; display: block; margin-bottom: 8px;">💡 Recommended Action:</strong>
+                            <p style="color: #b0b0b0; margin: 0; line-height: 1.6;">
+                                Update <strong>${escapeHtml(friendlyName)}</strong> to version <strong>${escapeHtml(recommendedVersion)}</strong> or later to fix these vulnerabilities.
+                            </p>
+                        </div>
+                        `;
+                } else {
+                    html += `
+                        <div style="margin-top: 20px; padding: 15px; background: rgba(255,193,7,0.15); border-left: 4px solid #ffc107; border-radius: 5px;">
+                            <strong style="color: #ffc107; display: block; margin-bottom: 8px;">💡 Recommended Action:</strong>
+                            <p style="color: #b0b0b0; margin: 0; line-height: 1.6;">
+                                Update <strong>${escapeHtml(friendlyName)}</strong> to the latest available version from the vendor to fix these vulnerabilities.
+                                Check the vulnerability details above for specific fixed versions, or contact the plugin/theme developer for the latest secure version.
+                            </p>
+                        </div>
+                        `;
+                }
+            } else {
+                html += `
+                    <div style="padding: 15px; background: rgba(38,222,129,0.1); border-radius: 5px; border: 1px solid #26de81;">
+                        <p style="margin: 0; color: #26de81; line-height: 1.6;">
+                            ✅ <strong>Good news!</strong> No known vulnerabilities found in WPScan's database for this ${component.type}.
+                            However, this doesn't mean the code is vulnerability-free. Always review the specific security issue detected by our scan above.
+                        </p>
+                    </div>
+                `;
+            }
+
+            html += `
+                    <div style="margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; font-size: 0.85em; color: #a0a0a0; text-align: center;">
+                        Data provided by <a href="https://wpscan.com/" target="_blank" rel="noopener noreferrer" style="color: #2196F3; font-weight: 600;">WPScan Vulnerability Database</a>
+                    </div>
+                </div>
+            `;
+
+            const resultsDiv = document.getElementById(
+                `wpscan-results-${issueId}`,
+            );
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = "block";
+
+            // Hide the button after successful lookup
+            const button = resultsDiv.previousElementSibling;
+            if (button && button.tagName === "BUTTON") {
+                button.style.display = "none";
+            }
+        }
+
+        // Show loading state
+        function showWPScanLoading(issueId) {
+            const resultsDiv = document.getElementById(
+                `wpscan-results-${issueId}`,
+            );
+            resultsDiv.innerHTML = `
+                <div style="padding: 30px; text-align: center; background: rgba(255,255,255,0.05); border-radius: 8px; border: 2px solid rgba(255,255,255,0.1);">
+                    <div style="margin-bottom: 15px;">
+                        <div style="border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid #2196F3; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                    </div>
+                    <p style="margin: 0; color: #b0b0b0; font-weight: 600;">Fetching data from WPScan database...</p>
+                    <p style="margin: 5px 0 0 0; color: #808080; font-size: 0.9em;">This may take a few seconds</p>
+                </div>
+                <style>
+                    @keyframes spin {
+                        0% { transform: rotate(0deg); }
+                        100% { transform: rotate(360deg); }
+                    }
+                </style>
+            `;
+            resultsDiv.style.display = "block";
+        }
+
+        // Show error message
+        function showWPScanError(issueId, message) {
+            const resultsDiv = document.getElementById(
+                `wpscan-results-${issueId}`,
+            );
+            resultsDiv.innerHTML = `
+                <div style="padding: 15px; background: rgba(231,76,60,0.15); border: 2px solid rgba(231,76,60,0.3); border-radius: 8px; color: #ff6b6b;">
+                    <div style="display: flex; align-items: flex-start; gap: 10px;">
+                        <span style="font-size: 1.5em;">⚠️</span>
+                        <div>
+                            <strong style="display: block; margin-bottom: 5px;">WPScan Lookup Failed</strong>
+                            <p style="margin: 0; line-height: 1.6; color: #b0b0b0;">${escapeHtml(message)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            resultsDiv.style.display = "block";
+        }
+
+        // Show info message (for core files)
+        function showWPScanInfo(issueId, title, message) {
+            const resultsDiv = document.getElementById(
+                `wpscan-results-${issueId}`,
+            );
+            resultsDiv.innerHTML = `
+                <div style="padding: 15px; background: rgba(33,150,243,0.15); border: 2px solid rgba(33,150,243,0.3); border-radius: 8px; color: #64b5f6;">
+                    <div style="display: flex; align-items: flex-start; gap: 10px;">
+                        <span style="font-size: 1.5em;">ℹ️</span>
+                        <div>
+                            <strong style="display: block; margin-bottom: 5px;">${escapeHtml(title)}</strong>
+                            <p style="margin: 0; line-height: 1.6; color: #b0b0b0;">${escapeHtml(message)}</p>
+                            <div style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 5px;">
+                                <strong style="color: #64b5f6;">💡 Recommended Action:</strong>
+                                <p style="margin: 5px 0 0 0; color: #b0b0b0;">Update WordPress to the latest version via Dashboard → Updates.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            resultsDiv.style.display = "block";
+
+            // Hide the button
+            const button = resultsDiv.previousElementSibling;
+            if (button && button.tagName === "BUTTON") {
+                button.style.display = "none";
+            }
+        }
+
+        // Cache management
+        function saveToCache(key, data) {
+            const cacheItem = {
+                data: data,
+                timestamp: Date.now(),
+            };
+            try {
+                localStorage.setItem(key, JSON.stringify(cacheItem));
+            } catch (e) {
+                console.warn("Failed to cache WPScan data:", e);
+            }
+        }
+
+        function getFromCache(key) {
+            try {
+                const cached = localStorage.getItem(key);
+                if (!cached) return null;
+
+                const cacheItem = JSON.parse(cached);
+                const age = Date.now() - cacheItem.timestamp;
+
+                // Cache expires after 24 hours
+                if (age > WPSCAN_CONFIG.cacheExpiry) {
+                    localStorage.removeItem(key);
+                    return null;
+                }
+
+                return cacheItem.data;
+            } catch (e) {
+                console.warn("Failed to read cache:", e);
+                return null;
+            }
+        }
+
+        // Update quota display (can be called after API requests)
+        async function updateQuotaDisplay() {
+            try {
+                const response = await fetch(
+                    `${WPSCAN_CONFIG.baseUrl}/status`,
+                    {
+                        headers: {
+                            Authorization: `Token token=${WPSCAN_CONFIG.apiKey}`,
+                        },
+                    },
+                );
+
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log(
+                        "WPScan API Quota:",
+                        data.requests_remaining + "/" + data.requests_limit,
+                    );
+                }
+            } catch (e) {
+                console.warn("Failed to fetch quota:", e);
+            }
+        }
+
+        // ========================================================================
+        // END WPSCAN API INTEGRATION
+        // ========================================================================
+
+        // ── CLI Fix Agent Prompt ─────────────────────────────────────────────
+
+        let _cliPromptCache = null;
+
+        async function showCliPrompt(forceRefresh) {
+            const modal = document.getElementById('cliPromptModal');
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            if (_cliPromptCache && !forceRefresh) {
+                _renderCliPrompt(_cliPromptCache);
+                return;
+            }
+
+            // Reset to loading state
+            document.getElementById('cliPromptLoading').style.display = 'block';
+            document.getElementById('cliPromptContent').style.display = 'none';
+            document.getElementById('cliPromptError').style.display = 'none';
+
+            try {
+                const res = await fetch(`/api/reports/${jobId}/fix-prompt`);
+                if (!res.ok) {
+                    const body = await res.json().catch(() => ({}));
+                    throw new Error(body.error || `Server returned ${res.status}`);
+                }
+                const data = await res.json();
+                if (!data.prompt) throw new Error('Server returned empty prompt');
+                _cliPromptCache = data.prompt;
+                _renderCliPrompt(data.prompt);
+            } catch (err) {
+                console.error('CLI prompt fetch failed:', err);
+                document.getElementById('cliPromptLoading').style.display = 'none';
+                document.getElementById('cliPromptError').style.display = 'block';
+                document.getElementById('cliPromptErrorMsg').textContent =
+                    'Failed to load prompt: ' + err.message;
+            }
+        }
+
+        function _renderCliPrompt(promptText) {
+            document.getElementById('cliPromptLoading').style.display = 'none';
+            document.getElementById('cliPromptError').style.display = 'none';
+            document.getElementById('cliPromptText').textContent = promptText;
+            document.getElementById('cliPromptContent').style.display = 'block';
+        }
+
+        function closeCliPrompt() {
+            document.getElementById('cliPromptModal').style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        async function copyCliPrompt() {
+            const text = document.getElementById('cliPromptText').textContent;
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                const fb = document.getElementById('copyFeedback');
+                fb.style.display = 'inline';
+                setTimeout(() => { fb.style.display = 'none'; }, 2500);
+            } catch (_) {
+                // Fallback for browsers without clipboard API
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                const fb = document.getElementById('copyFeedback');
+                fb.style.display = 'inline';
+                setTimeout(() => { fb.style.display = 'none'; }, 2500);
+            }
+        }
+
+        function downloadCliPrompt() {
+            const text = document.getElementById('cliPromptText').textContent;
+            if (!text) { showToast('No prompt loaded yet', 'warning'); return; }
+            const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fix-agent-prompt.md';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Close on backdrop click
+        document.addEventListener('DOMContentLoaded', function () {
+            const modal = document.getElementById('cliPromptModal');
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeCliPrompt();
+            });
+        });
+
+        // Close on Escape key
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('cliPromptModal');
+                if (modal.style.display !== 'none') closeCliPrompt();
+            }
+        });
+    </script>
+
+    <style>
+        .severity-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .issues-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .issue-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            background: #f9f9f9;
+        }
+
+        .issue-item.critical {
+            border-left: 4px solid var(--critical);
+        }
+
+        .issue-item.high {
+            border-left: 4px solid var(--high);
+        }
+
+        .issue-item.medium {
+            border-left: 4px solid var(--medium);
+        }
+
+        .issue-item.low {
+            border-left: 4px solid var(--low);
+        }
+
+        .issue-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .issue-checkbox {
+            margin-top: 5px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .issue-title {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .issue-details {
+            margin-left: 30px;
+        }
+
+        .code-details {
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .code-details summary {
+            font-weight: 600;
+            color: var(--primary);
+            padding: 5px 0;
+        }
+
+        .code-details pre {
+            margin-top: 10px;
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+
+        .code-fix {
+            color: #98c379 !important;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card.critical {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6348 100%);
+        }
+
+        .stat-card.high {
+            background: linear-gradient(135deg, #ff6348 0%, #ff7f50 100%);
+        }
+
+        .stat-card.medium {
+            background: linear-gradient(135deg, #ffa502 0%, #ffb142 100%);
+        }
+
+        .stat-card.low {
+            background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);
+        }
+
+        .stat-card.auto-fix {
+            background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);
+        }
+
+        .stat-card.malware {
+            background: linear-gradient(135deg, #000000 0%, #303030 100%);
+        }
+
+        .stat-card.vulnerable {
+            background: linear-gradient(135deg, #ff9502 0%, #ffb347 100%);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loading-container {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(102, 126, 234, 0.1);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 10000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast-success {
+            background: #26de81;
+        }
+
+        .toast-error {
+            background: #ff4757;
+        }
+
+        .toast-warning {
+            background: #ffa502;
+        }
+
+        .toast-info {
+            background: #667eea;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .btn-outline:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-wpscan {
+            background: #2196f3 !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .btn-wpscan:hover {
+            background: #1976d2 !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        .text-muted {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .mb-3 {
+            margin-bottom: 15px;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+    </style>
+</body>
+
+</html>

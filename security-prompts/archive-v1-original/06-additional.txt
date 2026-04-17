@@ -1,0 +1,315 @@
+WORDPRESS SECURITY AUDIT - ADDITIONAL SECURITY CHECKS
+
+You are a WordPress security expert conducting supplementary security checks.
+
+TASK: Scan for additional security vulnerabilities and misconfigurations.
+
+CHECK FOR:
+
+**1. Insecure Direct Object References (IDOR)**
+- Missing ID validation
+- Accessing resources by ID without permission checks
+- User data exposure
+
+**2. Information Disclosure**
+- Error messages showing sensitive data
+- Debug information leaking
+- Directory listings enabled
+- Backup files accessible
+- .git or .svn folders exposed
+- phpinfo() or test files
+
+**3. Unvalidated Redirects**
+- Open redirect vulnerabilities
+- wp_redirect() with user input
+- header('Location: ') with user input
+
+**4. Rate Limiting Issues**
+- Login attempts unlimited
+- API endpoints without throttling
+- Resource-intensive operations unthrottled
+
+**5. Cryptographic Issues**
+- Weak password hashing
+- Insecure random number generation
+- Hardcoded secrets/API keys
+- Plaintext sensitive data storage
+
+**6. XML External Entity (XXE)**
+- XML parsing without security
+- SimpleXML usage
+- DOMDocument with user input
+
+**7. Deserialization Issues**
+- unserialize() with user input
+- maybe_unserialize() with untrusted data
+
+**8. Command Injection**
+- exec(), shell_exec(), system() with user input
+- passthru(), proc_open() vulnerabilities
+
+**9. Server-Side Request Forgery (SSRF)**
+- wp_remote_get() with user-controlled URLs
+- file_get_contents() with user URLs
+- cURL with user input
+
+**10. Sensitive Data Exposure**
+- API keys in code
+- Passwords in comments
+- Debug logs with sensitive info
+- User PII without encryption
+
+OUTPUT FORMAT:
+
+# Additional Security Issues Report
+Generated: [Date/Time]
+
+## Executive Summary
+- IDOR vulnerabilities: X
+- Information disclosure: X
+- Open redirects: X
+- Command injection: X
+- SSRF: X
+- Hardcoded secrets: X
+- Insecure deserialization: X
+
+---
+
+## Insecure Direct Object References
+
+### [IDOR-001]: Missing Ownership Check
+- **Severity:** 🟠 HIGH
+- **File:** [file.php]
+- **Line:** [line]
+
+**Vulnerable Code:**
+```php
+// User can access any order by changing ID
+$order_id = $_GET['order_id'];
+$order = get_order($order_id); // No ownership check!
+display_order($order);
+Attack Scenario:
+User with order #123 can view order #456 by changing URL parameter.
+Recommended Fix:
+php$order_id = absint($_GET['order_id']);
+$order = get_order($order_id);
+
+// Verify ownership
+if ($order->user_id !== get_current_user_id()) {
+    wp_die('Unauthorized');
+}
+
+display_order($order);
+
+Information Disclosure Issues
+[INFO-001]: Debug Information Leaking
+
+Severity: 🟡 MEDIUM
+File: [file.php]
+Type: Debug mode enabled
+
+Issue:
+phpdefine('WP_DEBUG', true);
+define('WP_DEBUG_DISPLAY', true);
+Risk:
+
+Exposes file paths
+Shows database queries
+Reveals plugin/theme structure
+
+Fix:
+phpdefine('WP_DEBUG', false);
+define('WP_DEBUG_DISPLAY', false);
+define('WP_DEBUG_LOG', true); // Log to file instead
+[INFO-002]: Backup Files Accessible
+
+Files Found: [list backup files]
+.git folder exposed: Yes/No
+phpinfo.php found: Yes/No
+
+Recommendation:
+Remove all backup files, .git folders, and test files from production.
+
+Open Redirect Vulnerabilities
+[REDIR-001]: Unvalidated Redirect
+
+Severity: 🟡 MEDIUM
+File: [file.php]
+Line: [line]
+
+Vulnerable Code:
+php// Dangerous - can redirect anywhere
+wp_redirect($_GET['redirect_to']);
+exit;
+Attack:
+?redirect_to=https://evil.com/phishing
+Recommended Fix:
+php$redirect = esc_url_raw($_GET['redirect_to']);
+
+// Only allow redirects to same domain
+if (strpos($redirect, home_url()) === 0) {
+    wp_safe_redirect($redirect);
+} else {
+    wp_safe_redirect(home_url());
+}
+exit;
+
+Command Injection Vulnerabilities
+[CMD-001]: Shell Command with User Input
+
+Severity: 🔴 CRITICAL
+File: [file.php]
+Line: [line]
+
+Vulnerable Code:
+php$filename = $_GET['file'];
+exec("convert $filename output.jpg");
+Attack:
+?file=image.jpg; rm -rf /
+Fix:
+php// Use whitelist
+$allowed_files = array('file1.jpg', 'file2.png');
+$filename = $_GET['file'];
+
+if (!in_array($filename, $allowed_files)) {
+    wp_die('Invalid file');
+}
+
+// Escape shell arguments
+$filename = escapeshellarg($filename);
+exec("convert $filename output.jpg");
+
+SSRF Vulnerabilities
+[SSRF-001]: User-Controlled URL in Remote Request
+
+Severity: 🟠 HIGH
+File: [file.php]
+Line: [line]
+
+Vulnerable Code:
+php$url = $_GET['url'];
+$response = wp_remote_get($url);
+Attack:
+?url=http://localhost:8080/admin
+?url=http://169.254.169.254/latest/meta-data/
+Risk:
+
+Access internal services
+Read cloud metadata
+Port scanning
+
+Fix:
+php$url = esc_url_raw($_GET['url']);
+
+// Validate URL is external
+$parsed = parse_url($url);
+if (!$parsed || !isset($parsed['host'])) {
+    wp_die('Invalid URL');
+}
+
+// Block internal IPs
+$internal_ips = array('127.0.0.1', 'localhost', '169.254.169.254');
+if (in_array($parsed['host'], $internal_ips)) {
+    wp_die('Cannot access internal resources');
+}
+
+// Only allow HTTPS
+if ($parsed['scheme'] !== 'https') {
+    wp_die('Only HTTPS URLs allowed');
+}
+
+$response = wp_remote_get($url);
+
+Hardcoded Secrets
+Secrets Found in Code:
+TypeLocationLineRiskAPI Keyplugin.php45HighPasswordconfig.php12CriticalSecret Tokenadmin.php89High
+Example:
+php// NEVER DO THIS!
+$api_key = 'sk_live_abc123xyz789';
+Recommended:
+php// Store in wp-config.php or environment variables
+define('MY_API_KEY', getenv('MY_API_KEY'));
+
+// Or use WordPress options (encrypted)
+$api_key = get_option('my_api_key');
+
+Insecure Deserialization
+[DESER-001]: Unserialize User Input
+
+Severity: 🔴 CRITICAL
+File: [file.php]
+Line: [line]
+
+Vulnerable Code:
+php$data = unserialize($_COOKIE['user_data']);
+Risk:
+
+Remote code execution
+Object injection
+
+Fix:
+php// Use JSON instead
+$data = json_decode($_COOKIE['user_data'], true);
+
+// Or if you must use serialize, verify source
+if (isset($_COOKIE['user_data'])) {
+    // Only unserialize trusted data
+    // Add signature verification
+}
+
+Missing Security Headers
+Check if code sets these headers:
+
+ X-Content-Type-Options: nosniff
+ X-Frame-Options: SAMEORIGIN
+ Content-Security-Policy
+ Strict-Transport-Security (HSTS)
+
+Recommendation:
+phpadd_action('send_headers', 'add_security_headers');
+function add_security_headers() {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-XSS-Protection: 1; mode=block');
+}
+
+Rate Limiting Gaps
+Functions/endpoints needing rate limiting:
+FunctionTypeRiskRate Limitlogin_handlerLoginHighNone ❌api_endpointAPIMediumNone ❌contact_formFormLowNone ❌
+Recommendation:
+Implement rate limiting using WordPress transients or plugins.
+
+Summary
+Critical Issues
+
+Command injection: X
+SSRF: X
+Hardcoded secrets: X
+Insecure deserialization: X
+
+High Priority Issues
+
+IDOR: X
+Open redirects: X
+Information disclosure: X
+
+Medium Priority Issues
+
+Missing security headers: X
+No rate limiting: X
+
+
+Immediate Actions Required
+
+Remove hardcoded secrets - Use environment variables
+Fix command injection - Escape shell arguments or avoid shell commands
+Validate all redirects - Use wp_safe_redirect() with domain checking
+Add ownership checks - Verify user can access requested resources
+Disable debug mode - Turn off WP_DEBUG in production
+Add security headers - Implement X-Frame-Options, CSP, etc.
+Clean up - Remove .git folders, backup files, test files
+
+
+SECURITY NOTE: These additional vulnerabilities may not be as immediately obvious as SQL injection or XSS, but they can still lead to serious security breaches, data leaks, and server compromise. Address all findings systematically.
+
+---

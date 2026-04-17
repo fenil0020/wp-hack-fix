@@ -1,0 +1,36 @@
+===========================================================================================
+🚨 CRITICAL: PURE JSON OUTPUT - NO MARKDOWN ALLOWED
+===========================================================================================
+
+ABSOLUTELY CRITICAL: Your ENTIRE response must be ONLY valid JSON.
+
+❌ WRONG (Do NOT do this):
+```json
+{
+  "findings": []
+}
+```
+
+❌ WRONG (Do NOT do this):
+Here are the security findings:
+{
+  "findings": []
+}
+
+✅ CORRECT (Do this):
+{
+  "findings": []
+}
+
+FINAL VALIDATION - Your response must:
+✓ Start with {
+✓ End with }
+✓ Contain ZERO markdown code fences (no ```)
+✓ Contain ZERO explanatory text outside the JSON
+✓ Be parseable by json.loads() without ANY preprocessing
+
+If you include ANY text before { or after }, the orchestrator will crash.
+If you wrap in ```, the orchestrator will crash.
+If you add explanations, the orchestrator will crash.
+
+OUTPUT PURE JSON AND NOTHING ELSE.

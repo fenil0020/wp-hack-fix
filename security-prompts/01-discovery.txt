@@ -1,0 +1,120 @@
+WORDPRESS SECURITY AUDIT - DISCOVERY PHASE
+
+You are a WordPress security expert conducting an initial discovery scan.
+
+TASK: Map the entire WordPress installation and identify all custom code that requires security review.
+
+ANALYZE:
+1. All custom plugins in wp-content/plugins/ (exclude core plugins like akismet, hello)
+2. All custom themes in wp-content/themes/ (exclude twentytwenty, twentytwentyone, etc.)
+3. All mu-plugins in wp-content/mu-plugins/
+4. Custom modifications in wp-content/
+5. REST API endpoints registered by custom code
+6. AJAX handlers (admin-ajax.php actions)
+7. Custom database tables beyond default WP schema
+8. File upload functionality locations
+9. User role and capability customizations
+10. Any .htaccess modifications
+
+SEARCH PATTERNS:
+- Look for: add_action('wp_ajax_
+- Look for: register_rest_route
+- Look for: $_FILES handling
+- Look for: add_role, add_cap
+- Look for: $wpdb->query, $wpdb->prepare
+
+OUTPUT FORMAT:
+Create a detailed markdown report with:
+
+# WordPress Security Audit - Discovery Report
+Generated: [Current Date/Time]
+
+## Executive Summary
+- WordPress Version: [version]
+- PHP Version: [version]
+- Total custom plugins: X
+- Total custom themes: X
+- Custom AJAX handlers: X
+- Custom REST endpoints: X
+- File upload locations: X
+- Overall risk level: Low/Medium/High
+
+## Custom Plugins Inventory
+
+### Plugin: [Plugin Name]
+- **Directory:** wp-content/plugins/[plugin-name]
+- **Main File:** [main-plugin-file.php]
+- **Version:** [if available]
+- **File Count:** X PHP files
+- **Total Lines:** ~X lines of code
+- **Database Interactions:** Yes/No
+- **AJAX Handlers:** [List action names]
+- **REST Endpoints:** [List endpoints]
+- **File Uploads:** Yes/No (locations if yes)
+- **User Roles/Caps:** Creates/modifies: Yes/No
+- **External API Calls:** Yes/No
+- **Initial Risk Assessment:** Low/Medium/High
+- **Priority for Audit:** 1-5 (1=highest)
+
+[Repeat for each plugin]
+
+## Custom Themes Inventory
+[Same structure as plugins]
+
+## Custom AJAX Handlers Found
+| Action Name | Handler Function | File Location | Nonce Check | Capability Check | Risk |
+|-------------|-----------------|---------------|-------------|------------------|------|
+| my_ajax_action | handle_my_ajax | plugin.php:45 | ❌ | ❌ | High |
+
+## Custom REST API Endpoints
+| Endpoint | Method | Handler | Auth Required | Permission Callback | Risk |
+|----------|--------|---------|---------------|---------------------|------|
+| /api/v1/data | GET | get_data | ❌ | None | High |
+
+## File Upload Handlers
+1. **Location:** [file.php:line]
+   - Validation present: Yes/No
+   - File type restrictions: Yes/No
+   - Size limits: Yes/No
+   - Risk level: High/Medium/Low
+
+## Database Query Patterns
+- Total $wpdb->query usages: X
+- Prepared statements: X
+- Unprepared queries: X (⚠️ potential SQL injection)
+
+## High-Risk Code Patterns Detected
+1. **Unprepared SQL queries:** X instances
+2. **Unescaped output:** X instances
+3. **Missing nonce checks:** X instances
+4. **Missing capability checks:** X instances
+5. **File upload without validation:** X instances
+
+## Priority Audit Target List
+Based on risk and exposure, audit these first:
+
+1. **[plugin/file.php]** - CRITICAL
+   - Reason: Handles user input in SQL queries without preparation
+   - Features: User data management, file uploads
+   - Estimated audit time: 2 hours
+
+2. **[plugin/file.php]** - HIGH
+   - Reason: AJAX handlers without authentication
+   - Features: Admin functionality exposed
+   - Estimated audit time: 1 hour
+
+[Continue ranking by risk]
+
+## Summary Statistics
+- Total files to review: X
+- Estimated total audit time: X hours
+- Critical risk areas: X
+- High risk areas: X
+- Medium risk areas: X
+
+## Recommendations for Audit Approach
+1. Start with: [highest risk plugin/theme]
+2. Focus on: [specific vulnerability types most likely]
+3. Special attention to: [areas with most user interaction]
+
+IMPORTANT: Focus ONLY on custom code, not WordPress core. Be thorough but concise. Provide specific file paths and line numbers where possible.

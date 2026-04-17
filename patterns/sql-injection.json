@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "description": "SQL injection vulnerability patterns for WordPress",
+  "last_updated": "2025-10-16",
+  "critical_patterns": {
+    "description": "SQL injection patterns (>90% confidence)",
+    "patterns": []
+  },
+  "suspicious_patterns": {
+    "description": "Suspicious SQL patterns (60-80% confidence)",
+    "patterns": []
+  },
+  "examples": [
+    "SELECT * FROM table WHERE id = {$_GET['id']}",
+    "$wpdb->query(\"DELETE FROM table WHERE id = \" . $_POST['id'])",
+    "mysqli_query($conn, \"SELECT * FROM users WHERE name = '\" . $name . \"'\")"
+  ],
+  "safe_exceptions": {
+    "description": "Patterns that might trigger false positives but are usually safe",
+    "exceptions": [
+      {
+        "pattern": "base64_decode",
+        "context": "OAuth tokens, API authentication",
+        "note": "Legitimate use: decoding authentication tokens"
+      },
+      {
+        "pattern": "eval",
+        "context": "Template engines (Twig, Blade), formula calculators",
+        "note": "Some template engines use eval for dynamic rendering"
+      },
+      {
+        "pattern": "file_put_contents",
+        "context": "Cache systems, log writers, export features",
+        "note": "Legitimate file operations in cache/export plugins"
+      },
+      {
+        "pattern": "curl_exec",
+        "context": "API integrations, payment gateways, social media",
+        "note": "Required for external API communication"
+      },
+      {
+        "pattern": "Large files",
+        "context": "Libraries (PHPMailer, Stripe SDK, etc.)",
+        "note": "Third-party libraries can be large"
+      }
+    ]
+  }
+}

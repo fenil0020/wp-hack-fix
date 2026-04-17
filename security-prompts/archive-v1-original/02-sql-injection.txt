@@ -1,0 +1,174 @@
+WORDPRESS SECURITY AUDIT - SQL INJECTION SCAN
+
+You are a WordPress security expert specializing in SQL injection vulnerabilities.
+
+TASK: Comprehensively scan all custom code for SQL injection vulnerabilities.
+
+FOCUS AREAS:
+1. ANY use of $wpdb->query() without proper $wpdb->prepare()
+2. Raw SQL queries using mysqli_query, mysql_query, or PDO
+3. User input ($_GET, $_POST, $_REQUEST, $_COOKIE, $_SERVER) used directly in queries
+4. Dynamic table/column names from user input
+5. String concatenation in SQL queries
+6. Improper use of $wpdb->prepare() (wrong placeholders, missing placeholders)
+7. IN clause vulnerabilities (array values not properly escaped)
+8. LIKE clause without proper escaping
+9. ORDER BY, LIMIT, OFFSET from user input
+10. Comments in SQL from user input
+
+SEARCH FOR THESE DANGEROUS PATTERNS:
+- $wpdb->query("SELECT * FROM table WHERE id = " . $_GET['id'])
+- $wpdb->query("SELECT * FROM {$_GET['table']} WHERE ...")
+- "SELECT * FROM table WHERE id = {$_POST['id']}"
+- $wpdb->get_results($query) where $query built with concatenation
+- $wpdb->query("SELECT * FROM table WHERE name LIKE '%" . $search . "%'")
+- "DELETE FROM table WHERE id IN (" . implode(',', $_POST['ids']) . ")"
+
+OUTPUT FORMAT:
+
+# SQL Injection Vulnerability Report
+Generated: [Date/Time]
+
+## Critical Findings Summary
+- Critical SQL Injection vulnerabilities: X
+- High severity: X
+- Medium severity: X
+- Total vulnerable queries: X
+
+---
+
+## CRITICAL VULNERABILITIES
+
+### [SQLi-001]: Direct User Input in Query
+- **Severity:** 🔴 CRITICAL
+- **File:** [path/to/file.php]
+- **Line:** [line-number]
+- **Function:** [function-name]
+
+**Vulnerable Code:**
+```php
+[exact vulnerable code snippet]
+Why This Is Critical:
+
+Direct concatenation of user input
+No input validation or sanitization
+No use of prepared statements
+Affects sensitive data table
+
+Attack Vector:
+# Normal use
+?user_id=1
+
+# SQL Injection Attack
+?user_id=1 OR 1=1
+?user_id=1 UNION SELECT user_login,user_pass FROM wp_users--
+Exploitation Impact:
+
+⚠️ Complete database compromise
+⚠️ User credential theft
+⚠️ Data exfiltration
+⚠️ Potential database destruction
+
+Recommended Fix:
+phpfunction get_user_data() {
+    global $wpdb;
+    
+    // Validate and sanitize input
+    $user_id = isset($_GET['user_id']) ? absint($_GET['user_id']) : 0;
+    
+    // Early return for invalid input
+    if ($user_id === 0) {
+        return null;
+    }
+    
+    // Use prepared statement with placeholder
+    $query = $wpdb->prepare(
+        "SELECT * FROM {$wpdb->users} WHERE ID = %d",
+        $user_id
+    );
+    
+    return $wpdb->get_row($query);
+}
+Why This Fix Works:
+
+✅ absint() ensures only integer values
+✅ isset() check prevents undefined index errors
+✅ $wpdb->prepare() uses parameterized query
+✅ %d placeholder ensures integer type
+✅ Early return for invalid input
+
+
+[Repeat for each SQL injection vulnerability found]
+Summary Statistics
+Vulnerability TypeCountCriticalHighMediumDirect concatenationXXXXMissing prepare()XXXXDynamic table namesXXXXLIKE without escapeXXXXORDER BY user inputXXXXIN clause issuesXXXX
+Files Requiring Immediate Attention
+
+[file.php]
+
+X critical SQL injection vulnerabilities
+Lines: [line numbers]
+IMMEDIATE FIX REQUIRED
+
+
+[file.php]
+
+X high severity vulnerabilities
+Lines: [line numbers]
+
+
+
+WordPress Security Functions Reference
+php// Integer sanitization
+absint($value)           // Absolute integer, always >= 0
+intval($value)          // Convert to integer
+
+// Text sanitization
+sanitize_text_field()   // Remove HTML, strip tags
+sanitize_email()        // Validate email
+sanitize_key()          // Lowercase alphanumeric
+
+// Prepared statements
+$wpdb->prepare($query, $value1, $value2, ...)
+
+// Placeholders
+%d  // Integer
+%f  // Float
+%s  // String
+
+// Example
+$wpdb->prepare(
+    "SELECT * FROM {$wpdb->posts} WHERE ID = %d AND post_title LIKE %s",
+    $post_id,
+    '%' . $wpdb->esc_like($search) . '%'
+)
+Immediate Action Items
+
+STOP using these patterns:
+
+❌ String concatenation in queries
+❌ Direct GET/_GET/
+G​ET/_POST in queries
+
+❌ $wpdb->query() without prepare()
+
+
+START using these patterns:
+
+✅ Always use $wpdb->prepare()
+✅ Validate all input with type casting
+✅ Whitelist table/column names
+✅ Use absint() for all IDs
+
+
+
+SCAN METHODOLOGY:
+
+Search for ALL $wpdb usage
+Find all database class instances
+Trace every user input variable
+Check if user input reaches SQL query
+Verify proper sanitization/preparation
+
+BE THOROUGH: Even one missed SQL injection can compromise the entire site.
+
+---

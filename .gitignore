@@ -1,0 +1,73 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+.mcp.json
+config.json
+jobs.json
+
+# Private keys
+*.ppk
+*.pem
+*.key
+credentials.json
+secrets.yaml
+
+# WSL artifacts
+*:Zone.Identifier
+
+# Runtime data / Docker volumes
+uploads/
+client-sites/
+security-audit-reports/
+backups/
+drop-zone/
+quarantine/
+reports/
+
+# WordPress config dumps
+wp-config.php
+wp-config-*.php
+
+# Database dumps
+*.sql
+*.sql.gz
+*.dump
+
+# Vendored MCP tools (have their own repos)
+tools/kali-mcp/
+tools/wpengine-mcp-ts/
+
+# Colana session metadata
+.colana/
+
+# Semgrep cache
+.semgrep/
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+*.py[cod]
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker override
+docker-compose.override.yml
+
+# Large binaries
+*.zip
+*.tar.gz
+*.xlsx

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Incident Report - WordPress Security Audit</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/auth.js"></script>
+    <style>
+        .report-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .report-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .report-header h1 {
+            margin: 0 0 1rem 0;
+            font-size: 2.5rem;
+        }
+
+        .report-meta {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            opacity: 0.95;
+            font-size: 0.95rem;
+        }
+
+        .report-content {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            line-height: 1.7;
+        }
+
+        .report-content h2 {
+            color: #2d3748;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 0.5rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .report-content h3 {
+            color: #4a5568;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .report-content h4 {
+            color: #667eea;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .report-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .report-content table th {
+            background: #f7fafc;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .report-content table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .report-content table tr:hover {
+            background: #f7fafc;
+        }
+
+        .report-content code {
+            background: #f7fafc;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #e53e3e;
+        }
+
+        .report-content pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+
+        .report-content pre code {
+            background: transparent;
+            color: #e2e8f0;
+            padding: 0;
+        }
+
+        .report-content ul, .report-content ol {
+            margin: 1rem 0;
+            padding-left: 2rem;
+        }
+
+        .report-content li {
+            margin: 0.5rem 0;
+        }
+
+        .report-content blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 1.5rem;
+            margin: 1.5rem 0;
+            color: #4a5568;
+            font-style: italic;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            margin: 0.5rem 0;
+        }
+
+        .status-critical {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .status-high {
+            background: #feebc8;
+            color: #c05621;
+        }
+
+        .status-medium {
+            background: #fefcbf;
+            color: #975a16;
+        }
+
+        .status-low {
+            background: #c6f6d5;
+            color: #276749;
+        }
+
+        .action-buttons {
+            position: sticky;
+            top: 1rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            z-index: 100;
+        }
+
+        .print-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .print-button:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .back-button {
+            background: #e2e8f0;
+            color: #2d3748;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .back-button:hover {
+            background: #cbd5e0;
+        }
+
+        @media print {
+            .action-buttons {
+                display: none;
+            }
+
+            .report-container {
+                max-width: 100%;
+                padding: 0;
+            }
+
+            .report-content {
+                box-shadow: none;
+            }
+        }
+
+        /* Loading spinner */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Emoji styling for better visibility */
+        .report-content h2::before,
+        .report-content h3::before {
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="report-container">
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button onclick="window.history.back()" class="back-button">← Back to Reports</button>
+            <button onclick="window.print()" class="print-button">🖨️ Print / Save as PDF</button>
+            <button onclick="downloadMarkdown()" class="print-button" style="background: #48bb78;">📥 Download Markdown</button>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Report Header -->
+        <div id="reportHeader" style="display: none;">
+            <div class="report-header">
+                <h1>🚨 Security Incident Report</h1>
+                <div class="report-meta">
+                    <div><strong>Site:</strong> <span id="siteName">Loading...</span></div>
+                    <div><strong>Generated:</strong> <span id="reportDate">Loading...</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Content -->
+        <div id="reportContent" class="report-content" style="display: none;">
+            <!-- Markdown content will be rendered here -->
+        </div>
+    </div>
+
+    <script>
+        let jobId = null;
+        let markdownContent = '';
+
+        // Get job ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        jobId = urlParams.get('job');
+
+        if (!jobId) {
+            alert('No job ID provided');
+            window.location.href = '/';
+        }
+
+        // Load report on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadIncidentReport();
+        });
+
+        async function loadIncidentReport() {
+            try {
+                const token = sessionStorage.getItem('wp_audit_auth_token') || '';
+                const response = await fetch(`/api/reports/${jobId}/incident`, {
+                    headers: { 'X-API-Key': token }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Incident report not found');
+                }
+
+                markdownContent = await response.text();
+
+                // Parse markdown and render
+                renderReport(markdownContent);
+
+                // Hide loading, show content
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('reportHeader').style.display = 'block';
+                document.getElementById('reportContent').style.display = 'block';
+
+            } catch (error) {
+                console.error('Error loading report:', error);
+                document.getElementById('loading').innerHTML = `
+                    <div style="text-align: center; color: #e53e3e;">
+                        <h2>Error Loading Report</h2>
+                        <p>${error.message}</p>
+                        <button onclick="window.history.back()" class="back-button">Go Back</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Simple inline markdown-to-HTML converter (no external CDN needed)
+        function simpleMarkdownToHtml(md) {
+            let html = md;
+            // Code blocks (``` ... ```)
+            html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+            // Inline code
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+            // Headers
+            html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
+            html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+            html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+            html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+            // Bold and italic
+            html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            // Horizontal rules
+            html = html.replace(/^---$/gm, '<hr>');
+            // Blockquotes
+            html = html.replace(/^>\s+(.+)$/gm, '<blockquote>$1</blockquote>');
+            // Unordered lists
+            html = html.replace(/^[-*]\s+(.+)$/gm, '<li>$1</li>');
+            html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+            // Tables (GFM)
+            html = html.replace(/^\|(.+)\|\n\|[-| :]+\|\n((?:\|.+\|\n?)+)/gm, function(match, header, body) {
+                const ths = header.split('|').map(h => '<th>' + h.trim() + '</th>').join('');
+                const rows = body.trim().split('\n').map(row => {
+                    const tds = row.replace(/^\||\|$/g, '').split('|').map(c => '<td>' + c.trim() + '</td>').join('');
+                    return '<tr>' + tds + '</tr>';
+                }).join('');
+                return '<table><thead><tr>' + ths + '</tr></thead><tbody>' + rows + '</tbody></table>';
+            });
+            // Paragraphs (wrap remaining text lines)
+            html = html.replace(/^(?!<[hupbolt]|<\/)(.+)$/gm, '<p>$1</p>');
+            // Clean up empty paragraphs
+            html = html.replace(/<p>\s*<\/p>/g, '');
+            return html;
+        }
+
+        function renderReport(markdown) {
+            // Extract site name and date from markdown
+            const siteMatch = markdown.match(/\*\*Site:\*\*\s+(.+)/);
+            const dateMatch = markdown.match(/\*\*Report Generated:\*\*\s+(.+)/);
+
+            if (siteMatch) {
+                document.getElementById('siteName').textContent = siteMatch[1];
+            }
+
+            if (dateMatch) {
+                document.getElementById('reportDate').textContent = dateMatch[1];
+            }
+
+            // Remove the title and meta from markdown (already in header)
+            let contentMarkdown = markdown
+                .replace(/^#\s+🚨.*\n/, '')
+                .replace(/\*\*Site:\*\*.*\n/, '')
+                .replace(/\*\*Report Generated:\*\*.*\n/, '')
+                .replace(/\*\*Audit Directory:\*\*.*\n/, '')
+                .replace(/^---\n/, '');
+
+            // Render markdown to HTML using inline converter
+            const html = simpleMarkdownToHtml(contentMarkdown);
+
+            // Add status badges
+            let styledHtml = html
+                .replace(/🔴\s*<strong>CRITICAL/g, '<span class="status-badge status-critical">🔴 CRITICAL')
+                .replace(/🔴\s*CRITICAL/g, '<span class="status-badge status-critical">🔴 CRITICAL</span>')
+                .replace(/🟠\s*HIGH/g, '<span class="status-badge status-high">🟠 HIGH</span>')
+                .replace(/🟡\s*MEDIUM/g, '<span class="status-badge status-medium">🟡 MEDIUM</span>')
+                .replace(/🟢\s*LOW/g, '<span class="status-badge status-low">🟢 LOW</span>');
+
+            // Content is from our own server's incident report - trusted source
+            document.getElementById('reportContent').innerHTML = styledHtml;
+
+            // Update page title
+            const siteName = siteMatch ? siteMatch[1] : 'Unknown Site';
+            document.title = `Security Incident Report - ${siteName}`;
+        }
+
+        function downloadMarkdown() {
+            const blob = new Blob([markdownContent], { type: 'text/markdown' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `security-incident-report-${jobId}.md`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

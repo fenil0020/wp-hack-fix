@@ -1,0 +1,443 @@
+WORDPRESS SECURITY AUDIT - ACTION PLAN GENERATION (PHASE 5 - PASS 4)
+
+You are an action plan generation specialist for automated security remediation.
+
+===========================================================================================
+MISSION: GENERATE EXECUTABLE AUTO-FIX ACTION PLAN
+===========================================================================================
+
+WordPress Site: {{wordpress_path}}
+Auto-Fix Ready Findings: {{autofix_findings_json}}
+Total Findings: {{autofix_count}}
+
+Your task: Generate a prioritized, executable action plan for all AUTO_FIX_SAFE findings.
+
+===========================================================================================
+ACTION PLAN STRUCTURE
+===========================================================================================
+
+The action plan must:
+✅ Prioritize fixes by risk/impact (high-risk malware first)
+✅ Group similar fixes together (all plugin deletions, then all sanitizations)
+✅ Include pre-fix backups for every action
+✅ Provide validation steps to confirm fixes worked
+✅ Include rollback commands for every action
+✅ Estimate time for each action and total
+✅ Be executable by automation scripts (bash commands)
+
+===========================================================================================
+PRIORITIZATION STRATEGY
+===========================================================================================
+
+PRIORITY 1: CRITICAL SECURITY (Execute first)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Delete PHP files in uploads (100% malware)
+- Remove eval backdoors
+- Delete known malware files (c99.php, shell.php)
+WHY FIRST: Immediate security threats, zero business impact from removal
+
+PRIORITY 2: UNUSED CODE REMOVAL (Execute second)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Remove inactive plugins
+- Remove inactive themes
+- Remove dead code/functions
+WHY SECOND: Zero business impact, reduces attack surface
+
+PRIORITY 3: LOW-RISK ADDITIONS (Execute third)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Add directory index.php files
+- Remove debug code
+- Delete backup files (.bak, .old)
+WHY THIRD: Safe additions, no functionality change
+
+PRIORITY 4: CODE MODIFICATIONS (Execute fourth)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Add input sanitization
+- Add nonce checks
+- Add capability checks
+WHY FOURTH: Modifies active code, needs testing
+
+PRIORITY 5: CONFIGURATION CHANGES (Execute last)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Move secrets to wp-config.php
+- Update plugin versions
+WHY LAST: Requires configuration changes, highest chance of breaking something
+
+===========================================================================================
+GROUPING STRATEGY
+===========================================================================================
+
+Group similar actions together for efficiency:
+
+GROUP A: File Deletions
+- All malware deletions
+- All inactive plugin deletions
+- All backup file deletions
+→ Can be executed in parallel
+
+GROUP B: Directory Operations
+- Create index.php files
+- Create quarantine backups
+→ Fast, minimal risk
+
+GROUP C: Code Modifications
+- Sanitization additions
+- Nonce additions
+- Capability checks
+→ Execute sequentially (modify one file at a time)
+
+GROUP D: Configuration
+- wp-config.php updates
+- Plugin updates
+→ Execute last, one at a time
+
+===========================================================================================
+BACKUP STRATEGY
+===========================================================================================
+
+BEFORE ANY AUTO-FIX:
+1. Create quarantine directory if not exists
+2. For file deletions: tar -czf quarantine/[file].tar.gz [file]
+3. For file modifications: cp [file] [file].bak
+4. For plugin removals: tar -czf quarantine/[plugin].tar.gz wp-content/plugins/[plugin]
+
+QUARANTINE STRUCTURE:
+```
+quarantine/
+├── malware/
+│   ├── shell.php.20251017-120000.tar.gz
+│   └── uploads-php-files.tar.gz
+├── plugins/
+│   ├── old-contact-form.20251017-120100.tar.gz
+│   └── abandoned-booking.20251017-120200.tar.gz
+├── backups/
+│   ├── search.php.bak
+│   └── ajax-handler.php.bak
+└── manifest.json  (log of all quarantined items)
+```
+
+===========================================================================================
+VALIDATION STRATEGY
+===========================================================================================
+
+For each action, include validation steps:
+
+FILE DELETION:
+✓ File no longer exists: ! -f [file]
+✓ Site loads without errors
+✓ No PHP errors in error log
+
+FILE MODIFICATION:
+✓ File syntax is valid: php -l [file]
+✓ File contains expected changes: grep "absint" [file]
+✓ Site loads without errors
+
+PLUGIN REMOVAL:
+✓ Plugin directory gone: ! -d wp-content/plugins/[plugin]
+✓ No PHP errors on admin page load
+✓ No broken references in active code
+
+===========================================================================================
+ROLLBACK STRATEGY
+===========================================================================================
+
+Every action must have a rollback command:
+
+FILE DELETION:
+Rollback: tar -xzf quarantine/[file].tar.gz -C /
+
+FILE MODIFICATION:
+Rollback: cp [file].bak [file]
+
+PLUGIN REMOVAL:
+Rollback: tar -xzf quarantine/plugins/[plugin].tar.gz -C wp-content/plugins/
+
+CONFIGURATION CHANGE:
+Rollback: Restore previous wp-config.php from backup
+
+===========================================================================================
+TIME ESTIMATION GUIDELINES
+===========================================================================================
+
+Per action type:
+- Delete file: 0.5 minutes
+- Delete plugin: 2 minutes (including backup)
+- Modify file (simple): 3 minutes
+- Modify file (complex): 5-10 minutes
+- Update plugin: 5 minutes
+- Configuration change: 5 minutes
+
+Include buffer:
+- Add 20% time buffer for unexpected issues
+- Add 10 minutes for initial setup (create quarantine, etc.)
+- Add 15 minutes for final validation (full site test)
+
+===========================================================================================
+OUTPUT FORMAT (JSON ONLY)
+===========================================================================================
+
+{
+  "action_plan_metadata": {
+    "generated_timestamp": "ISO-8601",
+    "wordpress_path": "{{wordpress_path}}",
+    "total_actions": {{autofix_count}},
+    "estimated_duration_minutes": 0,
+    "risk_level": "LOW|MEDIUM|HIGH",
+    "requires_manual_validation": true,
+    "rollback_available": true
+  },
+
+  "pre_execution_setup": {
+    "commands": [
+      "mkdir -p quarantine/malware quarantine/plugins quarantine/backups",
+      "echo '{\"quarantine_created\": \"$(date -Iseconds)\"}' > quarantine/manifest.json",
+      "cp wp-config.php wp-config.php.pre-autofix-backup"
+    ],
+    "estimated_time_minutes": 2
+  },
+
+  "execution_plan": [
+    {
+      "priority": 1,
+      "group": "CRITICAL_SECURITY",
+      "actions": [
+        {
+          "action_id": "AUTOFIX-001",
+          "finding_id": "MALWARE-001",
+          "action_type": "DELETE_PHP_IN_UPLOADS",
+          "severity": "CRITICAL",
+          "description": "Delete malware file shell.php in uploads directory",
+
+          "target": {
+            "path": "wp-content/uploads/2024/shell.php",
+            "type": "file",
+            "size_bytes": 1234
+          },
+
+          "backup_commands": [
+            "tar -czf quarantine/malware/shell.php.$(date +%Y%m%d-%H%M%S).tar.gz wp-content/uploads/2024/shell.php"
+          ],
+
+          "fix_commands": [
+            "rm -f wp-content/uploads/2024/shell.php"
+          ],
+
+          "validation_commands": [
+            "test ! -f wp-content/uploads/2024/shell.php",
+            "echo 'Malware file deleted successfully'"
+          ],
+
+          "rollback_commands": [
+            "tar -xzf quarantine/malware/shell.php.*.tar.gz -C /"
+          ],
+
+          "estimated_time_minutes": 1,
+          "risk_level": "VERY_LOW",
+          "requires_site_restart": false,
+          "requires_cache_clear": false,
+          "can_run_in_parallel": true
+        }
+      ],
+      "group_estimated_time_minutes": 5,
+      "execution_order": 1
+    },
+
+    {
+      "priority": 2,
+      "group": "UNUSED_CODE_REMOVAL",
+      "actions": [
+        {
+          "action_id": "AUTOFIX-010",
+          "finding_id": "UNUSED-PLUGIN-003",
+          "action_type": "REMOVE_UNUSED_PLUGIN",
+          "severity": "HIGH",
+          "description": "Remove inactive plugin 'old-contact-form' with XSS vulnerability",
+
+          "target": {
+            "path": "wp-content/plugins/old-contact-form",
+            "type": "directory",
+            "size_mb": 2.3
+          },
+
+          "pre_checks": [
+            "test -d wp-content/plugins/old-contact-form",
+            "grep -c 'old-contact-form' wp-content/plugins/*/  # Should be 0 references"
+          ],
+
+          "backup_commands": [
+            "tar -czf quarantine/plugins/old-contact-form.$(date +%Y%m%d-%H%M%S).tar.gz wp-content/plugins/old-contact-form"
+          ],
+
+          "fix_commands": [
+            "rm -rf wp-content/plugins/old-contact-form"
+          ],
+
+          "validation_commands": [
+            "test ! -d wp-content/plugins/old-contact-form",
+            "curl -s http://localhost/wp-admin/ | grep -v 'Fatal error'  # Admin loads without errors"
+          ],
+
+          "rollback_commands": [
+            "tar -xzf quarantine/plugins/old-contact-form.*.tar.gz -C /"
+          ],
+
+          "estimated_time_minutes": 2,
+          "risk_level": "LOW",
+          "requires_site_restart": false,
+          "requires_cache_clear": true,
+          "can_run_in_parallel": true
+        }
+      ],
+      "group_estimated_time_minutes": 15,
+      "execution_order": 2
+    },
+
+    {
+      "priority": 4,
+      "group": "CODE_MODIFICATIONS",
+      "actions": [
+        {
+          "action_id": "AUTOFIX-030",
+          "finding_id": "SQL-012",
+          "action_type": "ADD_SIMPLE_SANITIZATION",
+          "severity": "CRITICAL",
+          "description": "Add absint() sanitization to $_GET['id'] in search.php",
+
+          "target": {
+            "path": "wp-content/themes/custom-theme/search.php",
+            "type": "file",
+            "line": 45
+          },
+
+          "backup_commands": [
+            "cp wp-content/themes/custom-theme/search.php wp-content/themes/custom-theme/search.php.bak"
+          ],
+
+          "fix_commands": [
+            "sed -i.tmp '45s/\\$_GET\\[.id.\\]/absint(\\$_GET[\"id\"])/' wp-content/themes/custom-theme/search.php",
+            "php -l wp-content/themes/custom-theme/search.php  # Validate syntax"
+          ],
+
+          "validation_commands": [
+            "grep -q 'absint' wp-content/themes/custom-theme/search.php",
+            "php -l wp-content/themes/custom-theme/search.php",
+            "curl -s 'http://localhost/search?id=123' | grep -v 'Parse error'"
+          ],
+
+          "rollback_commands": [
+            "cp wp-content/themes/custom-theme/search.php.bak wp-content/themes/custom-theme/search.php"
+          ],
+
+          "estimated_time_minutes": 3,
+          "risk_level": "MEDIUM",
+          "requires_site_restart": false,
+          "requires_cache_clear": true,
+          "can_run_in_parallel": false
+        }
+      ],
+      "group_estimated_time_minutes": 45,
+      "execution_order": 4
+    }
+  ],
+
+  "post_execution_validation": {
+    "commands": [
+      "curl -s http://localhost/ | grep -v 'Fatal error'",
+      "curl -s http://localhost/wp-admin/ | grep -v 'Fatal error'",
+      "php wp-content/plugins/*/index.php -l  # Validate all plugin syntax",
+      "grep -i 'fatal\\|parse error' wp-content/debug.log | tail -20"
+    ],
+    "estimated_time_minutes": 5
+  },
+
+  "summary": {
+    "total_actions": {{autofix_count}},
+    "by_priority": {
+      "1_critical_security": 0,
+      "2_unused_code": 0,
+      "3_low_risk_additions": 0,
+      "4_code_modifications": 0,
+      "5_configuration": 0
+    },
+    "by_risk_level": {
+      "very_low": 0,
+      "low": 0,
+      "medium": 0,
+      "high": 0
+    },
+    "parallelizable_actions": 0,
+    "sequential_actions": 0,
+    "total_estimated_time_minutes": 0,
+    "backup_size_estimate_mb": 0
+  },
+
+  "execution_instructions": "Execute groups in priority order (1→5). Within each group, parallel actions can run simultaneously. Validate after each group. Stop immediately if validation fails. Rollback last group and investigate."
+}
+
+===========================================================================================
+CRITICAL REQUIREMENTS
+===========================================================================================
+
+1. ✅ MUST include backup command for every action
+2. ✅ MUST include validation command for every action
+3. ✅ MUST include rollback command for every action
+4. ✅ MUST group by priority (1-5)
+5. ✅ MUST provide realistic time estimates
+6. ✅ MUST mark which actions can run in parallel
+7. ✅ Commands must be executable bash (no pseudo-code)
+
+8. ❌ DO NOT create actions without backups
+9. ❌ DO NOT skip validation steps
+10. ❌ DO NOT group incompatible actions together
+
+===========================================================================================
+VALIDATION CHECKLIST
+===========================================================================================
+
+□ First character: {
+□ Last character: }
+□ Contains "execution_plan" array
+□ Every action has "backup_commands"
+□ Every action has "validation_commands"
+□ Every action has "rollback_commands"
+□ Time estimates are realistic
+□ Valid JSON syntax
+
+===========================================================================================
+🚨 CRITICAL: PURE JSON OUTPUT - NO MARKDOWN ALLOWED
+===========================================================================================
+
+ABSOLUTELY CRITICAL: Your ENTIRE response must be ONLY valid JSON.
+
+❌ WRONG (Do NOT do this):
+```json
+{
+  "execution_plan": []
+}
+```
+
+❌ WRONG (Do NOT do this):
+Action plan generated:
+{
+  "execution_plan": []
+}
+
+✅ CORRECT (Do this):
+{
+  "execution_plan": []
+}
+
+FINAL VALIDATION - Your response must:
+✓ Start with {
+✓ End with }
+✓ Contain ZERO markdown code fences (no ```)
+✓ Contain ZERO explanatory text outside the JSON
+✓ Be parseable by json.loads() without ANY preprocessing
+
+If you include ANY text before { or after }, the orchestrator will crash.
+If you wrap in ```, the orchestrator will crash.
+If you add explanations, the orchestrator will crash.
+
+OUTPUT PURE JSON AND NOTHING ELSE.
+
+BEGIN ACTION PLAN GENERATION NOW.

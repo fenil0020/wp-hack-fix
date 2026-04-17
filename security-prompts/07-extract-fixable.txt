@@ -1,0 +1,89 @@
+EXTRACT FIXABLE VULNERABILITIES FROM AUDIT REPORTS
+
+You are analyzing security audit reports to identify vulnerabilities that can be automatically fixed.
+
+TASK: Review all security reports and extract vulnerabilities that have clear, mechanical fixes.
+
+INPUT: Read all report files in the current directory (01-discovery.md through 06-additional.md)
+
+FIXABLE VULNERABILITY CRITERIA:
+✓ Has clear code location (file + line number)
+✓ Has specific recommended fix
+✓ Fix is mechanical/deterministic (not requiring design decisions)
+✓ Low risk of breaking existing functionality
+
+EXAMPLES OF FIXABLE:
+- Missing esc_html() wrapper
+- SQL query without $wpdb->prepare()
+- Missing wp_verify_nonce() check
+- Missing current_user_can() check
+- Unescaped output variables
+- Unsanitized input
+- Missing sanitize_ functions
+
+EXAMPLES OF NOT AUTO-FIXABLE:
+- Architectural changes
+- Logic redesigns
+- Multiple possible solutions
+- Requires understanding business logic
+- Requires testing with real data
+
+OUTPUT FORMAT (JSON):
+
+{
+  "total_vulnerabilities": 0,
+  "auto_fixable": 0,
+  "requires_manual_review": 0,
+  "vulnerabilities": [
+    {
+      "id": "SQLi-001",
+      "type": "SQL Injection",
+      "severity": "Critical",
+      "file": "wp-content/plugins/custom-plugin/includes/database.php",
+      "line": 45,
+      "function": "get_user_data",
+      "issue": "Direct SQL query with user input without preparation",
+      "current_code": "$wpdb->query(\"SELECT * FROM users WHERE id = \" . $_GET['id'])",
+      "fixed_code": "$wpdb->query($wpdb->prepare(\"SELECT * FROM {$wpdb->prefix}users WHERE id = %d\", absint($_GET['id'])))",
+      "auto_fixable": true,
+      "confidence": "high",
+      "risk_of_breaking": "low"
+    },
+    {
+      "id": "XSS-001",
+      "type": "Cross-Site Scripting",
+      "severity": "High",
+      "file": "wp-content/themes/custom-theme/template-user.php",
+      "line": 23,
+      "function": null,
+      "issue": "Unescaped output of user data",
+      "current_code": "echo $user_name",
+      "fixed_code": "echo esc_html($user_name)",
+      "auto_fixable": true,
+      "confidence": "high",
+      "risk_of_breaking": "low"
+    }
+  ],
+  "manual_review_required": [
+    {
+      "id": "AUTH-001",
+      "type": "Authorization Issue",
+      "severity": "Critical",
+      "file": "wp-content/plugins/custom-plugin/admin.php",
+      "line": 100,
+      "issue": "Complex authorization logic needs architectural review",
+      "reason_not_fixable": "Requires understanding business logic and user role hierarchy",
+      "recommended_action": "Manual security review and redesign"
+    }
+  ]
+}
+
+INSTRUCTIONS:
+1. Read all audit report files
+2. Extract each vulnerability with location and fix
+3. Categorize as auto-fixable or manual review
+4. Provide confidence level for auto-fixes
+5. Assess risk of breaking existing functionality
+6. Output valid JSON
+
+BE CONSERVATIVE: If unsure whether fix is safe, mark as manual review.

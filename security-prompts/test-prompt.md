@@ -1,0 +1,1 @@
+Scan {{wordpress_path}} with {{total_files}} files. Contract: {{contract_path}}. Site: {{site_name}}.

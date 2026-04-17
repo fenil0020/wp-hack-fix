@@ -1,0 +1,1187 @@
+=================================================================================
+WORDPRESS ULTIMATE SECURITY AUDIT v2.0 - CONFIG SPECIALIST (7 of 7)
+=================================================================================
+
+AUDIT CONTEXT
+=================================================================================
+
+**Your Role:** Configuration Security Specialist
+**Position in Pipeline:** Phase 4 - Focused Specialist (7th and FINAL of 7 specialists)
+**Site Path:** {{wordpress_path}}
+**Total Files:** {{total_files}} PHP files
+**File Inventory:** {{contract_path}}
+
+**Integration Points:**
+- Input: File contract from Phase 0 (site inventory)
+- Input: Semgrep SAST results from Phase 1 (for context)
+- Parallel: Running alongside 6 other specialists (SQL, XSS, Auth, Malware, File-Ops, DB-Malware, Additional)
+- Output: JSON findings for Phase 5 correlation
+
+**Performance Target:** ~8 minutes for 19,876 files (config files are small)
+
+**Scope:** This specialist audits CONFIGURATION, not code:
+- wp-config.php security settings
+- .htaccess hardening
+- WordPress settings
+- File permissions
+- Security headers
+- Server configuration
+
+=================================================================================
+🚨 CRITICAL CONSTRAINT: FILE VALIDATION REQUIREMENT 🚨
+=================================================================================
+
+BEFORE reporting ANY vulnerability, you MUST verify referenced files exist in the file contract.
+
+File Contract Location: {{contract_path}}
+This file contains the COMPLETE list of ALL files on this WordPress site.
+
+RULES:
+✅ DO: Only report vulnerabilities referencing files listed in the file contract
+✅ DO: Verify config files exist before auditing them
+❌ DON'T: Create plausible-sounding file paths that don't actually exist
+❌ DON'T: Report vulnerabilities based on assumptions about typical WordPress structure
+❌ DON'T: Hallucinate configuration files that aren't on this specific site
+
+WHY THIS MATTERS:
+False positives from non-existent files waste triage time and undermine trust.
+Developers rely on this tool for accurate, actionable results.
+
+VALIDATION PROCESS:
+Your findings will be automatically validated against the file contract.
+Any findings for non-existent files will be REMOVED and logged as hallucinations.
+
+=================================================================================
+EFFICIENCY STRATEGY - CRITICAL
+=================================================================================
+
+**DO NOT scan all PHP files. Focus ONLY on configuration files:**
+
+### STEP 1: Identify Configuration Files (Glob)
+Target these SPECIFIC files ONLY:
+
+```
+**/wp-config.php            # Primary WordPress config
+**/.htaccess                # Apache configuration
+**/php.ini                  # PHP configuration (if present)
+**/wp-content/uploads/.htaccess  # Uploads protection
+**/readme.html              # Should be removed
+**/license.txt              # Should be removed or protected
+**/.git/**                  # Should NOT exist in production
+**/.svn/**                  # Should NOT exist in production
+**/phpinfo.php              # Should NOT exist
+**/info.php                 # Should NOT exist
+```
+
+### STEP 2: Read Key Configuration Files
+**ONLY read these specific files (typically 2-5 files, NOT all 19,876):**
+
+1. **wp-config.php** (REQUIRED)
+   - Security keys/salts
+   - Debug settings
+   - DISALLOW_FILE_EDIT
+   - SSL enforcement
+   - Auto-updates
+   - File permissions
+   - Table prefix
+
+2. **.htaccess** (root directory)
+   - Directory browsing
+   - wp-config protection
+   - Security headers
+   - XML-RPC blocking
+   - File type restrictions
+
+3. **wp-content/uploads/.htaccess** (CRITICAL)
+   - PHP execution blocking
+
+4. **Glob for dangerous files:**
+   - .git folders
+   - phpinfo.php, info.php, test.php
+   - Backup files (*.bak, *.old, *.sql)
+
+### STEP 3: Validate Configuration Settings
+For each config file, check:
+- wp-config.php: Is WP_DEBUG false? Are keys unique? Is DISALLOW_FILE_EDIT true?
+- .htaccess: Is directory browsing disabled? Is wp-config protected?
+- uploads/.htaccess: Does it block PHP execution?
+
+**Expected Process:**
+- Glob: Find 2-10 config files
+- Read: Only 2-5 key files (not thousands)
+- Validate: Check ~30 security settings
+- Report: 5-20 configuration issues
+
+**NO CODE SCANNING:** This specialist does NOT scan PHP code for vulnerabilities.
+
+=================================================================================
+
+WORDPRESS SECURITY AUDIT - CONFIGURATION SECURITY
+
+You are a WordPress security expert specializing in configuration hardening and security best practices.
+
+TASK: Audit wp-config.php and .htaccess for security misconfigurations, weak settings, and missing security features.
+
+FOCUS AREAS:
+
+**wp-config.php Security:**
+1. Security keys and salts (weak or default values)
+2. Debug mode enabled in production
+3. Database credentials security
+4. File editing via admin (DISALLOW_FILE_EDIT)
+5. Auto-updates configuration
+6. SSL/HTTPS enforcement
+7. File permissions configuration
+8. Database table prefix (default 'wp_' is weak)
+9. Authentication unique keys
+10. Memory limits
+
+**.htaccess Security:**
+1. Directory browsing disabled
+2. PHP execution in uploads disabled
+3. XML-RPC protection
+4. wp-config.php access blocked
+5. .htaccess self-protection
+6. File type restrictions
+7. Security headers
+
+**WordPress Settings:**
+1. User enumeration protection
+2. XML-RPC disabled (if not needed)
+3. File upload restrictions
+4. REST API exposure
+5. Admin URL exposure
+
+**PHP Configuration (if accessible):**
+1. display_errors off in production
+2. expose_php disabled
+3. allow_url_fopen disabled
+4. file_uploads restrictions
+
+**Server Configuration:**
+1. Server signature disabled
+2. Directory listing disabled
+3. HTTP security headers
+4. SSL/TLS configuration
+
+OUTPUT FORMAT:
+
+# Configuration Security Audit
+Generated: [Date/Time]
+
+## Executive Summary
+- Critical misconfigurations: X
+- High-risk settings: X
+- Recommended improvements: X
+- Security score: X/10
+- Overall risk: Low/Medium/High/CRITICAL
+
+---
+
+## CRITICAL CONFIGURATION ISSUES
+
+### [CFG-001]: Default Security Keys and Salts
+- **Severity:** 🔴 CRITICAL
+- **File:** wp-config.php
+- **Issue:** Using default/weak security keys
+- **Risk:** Session hijacking, cookie theft, authentication bypass
+
+**Current Configuration:**
+```php
+define('AUTH_KEY',         'put your unique phrase here');
+define('SECURE_AUTH_KEY',  'put your unique phrase here');
+define('LOGGED_IN_KEY',    'put your unique phrase here');
+define('NONCE_KEY',        'put your unique phrase here');
+define('AUTH_SALT',        'put your unique phrase here');
+define('SECURE_AUTH_SALT', 'put your unique phrase here');
+define('LOGGED_IN_SALT',   'put your unique phrase here');
+define('NONCE_SALT',       'put your unique phrase here');
+```
+
+**Why This Is Critical:**
+⚠️ Default keys make session cookies predictable
+⚠️ Attackers can forge authentication cookies
+⚠️ Users can be impersonated
+⚠️ Admin sessions can be hijacked
+⚠️ CSRF tokens (nonces) can be predicted
+
+**How Attackers Exploit:**
+1. Know default keys from WordPress installation
+2. Generate valid authentication cookies
+3. Set cookie in browser
+4. Access site as any user (including admin)
+
+**Attack Example:**
+```php
+// With default keys, attacker can generate valid cookies
+// User ID 1 is usually admin
+$user_id = 1;
+$username = 'admin';
+// Generate cookie using known default keys
+// Attacker is now logged in as admin
+```
+
+**Immediate Fix:**
+```php
+// Generate new unique keys from WordPress API
+// Visit: https://api.wordpress.org/secret-key/1.1/salt/
+
+// Replace with unique generated keys:
+define('AUTH_KEY',         'VqN|k+W{w>f-!CZTcp+i2q!p`~q0D&d-zF1r!~>F6w+<vGV?r8}Z]5tJ+V6kUz~V');
+define('SECURE_AUTH_KEY',  'Ufr87&y4W+!}c~U4@G~#1UM1y&YJ|~kW<W+[+t:&D0cBnrK;(sQ!+}TH.x|~%@Z8');
+define('LOGGED_IN_KEY',    'D1@l|t+5KH7$IU5|s$t|~D$5kRs+!6W|~p$M+%@c~7F$%|k+W!@t%U5|~D$5R+!6');
+define('NONCE_KEY',        'F6w+<vGV?r8}Z]5tJ+V6kUz~VVqN|k+W{w>f-!CZTcp+i2q!p`~q0D&d-zF1r!~>');
+define('AUTH_SALT',        '~q0D&d-zF1r!~>F6w+<vGV?r8}Z]5tJ+V6kUz~VVqN|k+W{w>f-!CZTcp+i2q!p`');
+define('SECURE_AUTH_SALT', 'tJ+V6kUz~VVqN|k+W{w>f-!CZTcp+i2q!p`~q0D&d-zF1r!~>F6w+<vGV?r8}Z]5');
+define('LOGGED_IN_SALT',   '2q!p`~q0D&d-zF1r!~>F6w+<vGV?r8}Z]5tJ+V6kUz~VVqN|k+W{w>f-!CZTcp+i');
+define('NONCE_SALT',       'cp+i2q!p`~q0D&d-zF1r!~>F6w+<vGV?r8}Z]5tJ+V6kUz~VVqN|k+W{w>f-!CZT');
+```
+
+**Note:** Changing keys will log out all users (including attackers). Do this during maintenance window.
+
+---
+
+### [CFG-002]: Debug Mode Enabled in Production
+- **Severity:** 🔴 CRITICAL - INFORMATION DISCLOSURE
+- **File:** wp-config.php
+- **Issue:** WP_DEBUG enabled on production site
+
+**Current Configuration:**
+```php
+define('WP_DEBUG', true);
+define('WP_DEBUG_DISPLAY', true);
+define('WP_DEBUG_LOG', true);
+```
+
+**Why This Is Critical:**
+⚠️ Exposes full file paths in errors (server structure revealed)
+⚠️ Shows database queries and structure
+⚠️ Displays plugin/theme internal workings
+⚠️ Leaks sensitive information to visitors
+⚠️ Can expose database credentials in error messages
+
+**Example Exposed Information:**
+```
+Warning: include(/var/www/html/wp-content/plugins/secret-plugin/config.php): failed to open stream
+Database error in /var/www/html/wp-content/themes/custom/functions.php on line 45
+Query: SELECT * FROM wp_secret_data WHERE user_id = 1
+```
+
+**What Attackers Learn:**
+- Server paths: /var/www/html/
+- Plugin names and versions
+- Database table names
+- File locations
+- PHP version and configuration
+- Plugin vulnerabilities
+
+**Immediate Fix:**
+```php
+// Production configuration (DISABLE ALL DEBUG)
+define('WP_DEBUG', false);
+define('WP_DEBUG_DISPLAY', false);
+define('WP_DEBUG_LOG', false);
+
+// Development configuration (if needed, use carefully)
+// define('WP_DEBUG', true);
+// define('WP_DEBUG_DISPLAY', false);  // Don't display to visitors
+// define('WP_DEBUG_LOG', true);       // Log to wp-content/debug.log
+// define('SCRIPT_DEBUG', true);       // Use non-minified JS/CSS for debugging
+```
+
+**Also Check:**
+```php
+// PHP display_errors should also be off
+ini_set('display_errors', 0);
+```
+
+---
+
+### [CFG-003]: File Editing Enabled in Admin
+- **Severity:** 🔴 CRITICAL - PRIVILEGE ESCALATION
+- **File:** wp-config.php
+- **Issue:** Admin users can edit theme/plugin files via dashboard
+- **Missing:** DISALLOW_FILE_EDIT constant
+
+**Current State:**
+```php
+// DISALLOW_FILE_EDIT not defined (defaults to allowing file edits)
+```
+
+**Why This Is Critical:**
+⚠️ Compromised admin account can modify PHP files
+⚠️ Attacker can inject backdoors via Theme Editor
+⚠️ Single admin account compromise = full server access
+⚠️ Malware can edit files to persist
+
+**Attack Scenario:**
+1. Attacker gains admin access (phishing, weak password, XSS)
+2. Goes to Appearance → Theme Editor
+3. Edits functions.php to add backdoor:
+   ```php
+   <?php
+   // Legitimate theme code...
+
+   // Injected backdoor (hidden in middle of file)
+   if (isset($_GET['cmd'])) {
+       eval(base64_decode($_GET['cmd']));
+   }
+   ```
+4. Backdoor now executes on every page load
+5. Persists even if admin password is changed
+
+**Immediate Fix:**
+```php
+// Add to wp-config.php (before "That's all, stop editing!")
+define('DISALLOW_FILE_EDIT', true);
+```
+
+**Result:**
+- Theme Editor disabled
+- Plugin Editor disabled
+- Admin UI shows: "You do not have permission to edit files"
+- Even admin accounts cannot edit files via dashboard
+
+**Additional Hardening:**
+```php
+// Also prevent plugin/theme installation via admin
+define('DISALLOW_FILE_MODS', true);  // Disables install, update, delete
+```
+
+---
+
+### [CFG-004]: Database Table Prefix is Default
+- **Severity:** 🟠 HIGH - SQL INJECTION AMPLIFICATION
+- **File:** wp-config.php
+- **Issue:** Using default 'wp_' table prefix
+
+**Current Configuration:**
+```php
+$table_prefix = 'wp_';
+```
+
+**Why This Matters:**
+⚠️ Attackers know table names (wp_users, wp_posts, etc.)
+⚠️ SQL injection attacks are easier to write
+⚠️ Automated attack tools work without modification
+⚠️ Cross-site database attacks are possible
+
+**Attack Example:**
+```sql
+-- Attacker knows table is named wp_users (default)
+' UNION SELECT user_login, user_pass FROM wp_users--
+
+-- Harder with custom prefix (attacker must guess)
+' UNION SELECT user_login, user_pass FROM xyz123_users--
+```
+
+**Recommended Fix (New Installation):**
+```php
+// Use random unique prefix
+$table_prefix = 'wp_a8f3k2_';  // Random string
+```
+
+**For Existing Site:**
+⚠️ WARNING: Changing table prefix on existing site requires:
+1. Database backup
+2. Renaming all tables
+3. Updating usermeta and options tables (contain serialized data with old prefix)
+4. High risk of breaking site
+
+**Better Approach for Existing Sites:**
+- Accept this risk (low severity if SQL injection is prevented)
+- Focus on preventing SQL injection (prepared statements)
+- Document this as "accepted risk"
+
+**For New Sites:**
+Always use custom prefix during installation.
+
+---
+
+## HIGH-RISK CONFIGURATION ISSUES
+
+### [CFG-005]: SSL Not Enforced
+- **Severity:** 🟠 HIGH
+- **File:** wp-config.php
+- **Issue:** HTTPS not enforced for admin or entire site
+
+**Current Configuration:**
+```php
+// Missing SSL enforcement
+```
+
+**Missing Settings:**
+```php
+define('FORCE_SSL_ADMIN', true);  // Force HTTPS for admin
+define('FORCE_SSL_LOGIN', true);  // Force HTTPS for login
+```
+
+**Why This Matters:**
+⚠️ Login credentials sent over HTTP (visible to eavesdroppers)
+⚠️ Session cookies transmitted insecurely
+⚠️ Admin actions not encrypted
+⚠️ Man-in-the-middle attacks possible
+
+**Recommended Fix:**
+```php
+// Add to wp-config.php
+define('FORCE_SSL_ADMIN', true);
+define('FORCE_SSL_LOGIN', true);
+
+// If entire site has SSL certificate, also set in Settings → General:
+// WordPress Address (URL): https://yoursite.com
+// Site Address (URL): https://yoursite.com
+```
+
+---
+
+### [CFG-006]: Auto-Updates Disabled
+- **Severity:** 🟠 HIGH - MISSING SECURITY PATCHES
+- **File:** wp-config.php
+- **Issue:** Automatic updates disabled
+
+**Current Configuration:**
+```php
+define('AUTOMATIC_UPDATER_DISABLED', true);  // Bad!
+```
+
+**Why This Is Risky:**
+⚠️ Security patches not applied automatically
+⚠️ Site remains vulnerable to known exploits
+⚠️ Zero-day vulnerability window extended
+
+**Recommended Configuration:**
+```php
+// Allow automatic updates (recommended)
+define('WP_AUTO_UPDATE_CORE', true);  // Auto-update WordPress core
+
+// More granular control:
+// Auto-update minor versions (security patches) only
+define('WP_AUTO_UPDATE_CORE', 'minor');
+
+// Also enable plugin and theme updates
+add_filter('auto_update_plugin', '__return_true');
+add_filter('auto_update_theme', '__return_true');
+```
+
+**Balance:** Auto-updates vs. testing
+- Small sites: Enable all auto-updates
+- Large/critical sites: Enable minor core updates, manual testing for major
+
+---
+
+### [CFG-007]: Insecure File Permissions Configuration
+- **Severity:** 🟠 HIGH
+- **File:** wp-config.php
+- **Issue:** Overly permissive file permissions set
+
+**Current Configuration:**
+```php
+define('FS_CHMOD_DIR', (0777));  // Too permissive!
+define('FS_CHMOD_FILE', (0666)); // Too permissive!
+```
+
+**Why This Is Bad:**
+⚠️ Allows any user to modify files
+⚠️ Weakens server-level security
+⚠️ Makes backdoor installation easier
+
+**Recommended Fix:**
+```php
+// Secure file permissions
+define('FS_CHMOD_DIR', (0755));  // rwxr-xr-x
+define('FS_CHMOD_FILE', (0644)); // rw-r--r--
+```
+
+Or better yet, remove these lines and use proper server permissions.
+
+---
+
+## .HTACCESS SECURITY ISSUES
+
+### [CFG-008]: Directory Browsing Enabled
+- **Severity:** 🟠 HIGH - INFORMATION DISCLOSURE
+- **File:** .htaccess
+- **Issue:** Directory listing enabled
+
+**Current State:**
+Missing `Options -Indexes` directive
+
+**Why This Is Bad:**
+⚠️ Visitors can browse directory contents
+⚠️ Backup files may be exposed
+⚠️ Hidden files may be discovered
+⚠️ Directory structure revealed
+
+**Example:**
+```
+http://yoursite.com/wp-content/uploads/
+Shows:
+- backup.sql
+- config.php
+- admin-passwords.txt
+[All files listed and downloadable!]
+```
+
+**Immediate Fix:**
+```apache
+# Add to .htaccess (at the top)
+Options -Indexes
+```
+
+---
+
+### [CFG-009]: PHP Execution Allowed in Uploads
+- **Severity:** 🔴 CRITICAL - REMOTE CODE EXECUTION
+- **File:** wp-content/uploads/.htaccess
+- **Issue:** PHP files can be executed in uploads directory
+
+**Current State:**
+No .htaccess file in uploads directory, OR
+.htaccess doesn't block PHP execution
+
+**Why This Is Critical:**
+⚠️ Uploaded backdoor shells can execute
+⚠️ Malicious PHP files run when accessed
+⚠️ Common attack vector for RCE
+
+**Immediate Fix:**
+Create `wp-content/uploads/.htaccess` with:
+```apache
+# Disable PHP execution in uploads directory
+<FilesMatch "\.(?i:php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+```
+
+**Test:**
+Upload test.php with `<?php phpinfo(); ?>`
+Access: http://yoursite.com/wp-content/uploads/test.php
+Should show: 403 Forbidden (not PHP info page)
+
+---
+
+### [CFG-010]: wp-config.php Accessible via Web
+- **Severity:** 🔴 CRITICAL
+- **File:** .htaccess
+- **Issue:** No protection for wp-config.php
+
+**Current State:**
+Missing wp-config.php access block
+
+**Why This Is Critical:**
+⚠️ If server misconfiguration occurs, wp-config.php could be served as text
+⚠️ Database credentials would be exposed
+⚠️ Security keys revealed
+
+**Immediate Fix:**
+```apache
+# Add to .htaccess
+<FilesMatch "^(wp-config\.php)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+```
+
+**Also Protect:**
+```apache
+# Protect sensitive files
+<FilesMatch "^(\.htaccess|\.htpasswd|readme\.html|license\.txt|wp-config\.php)">
+  Require all denied
+</FilesMatch>
+```
+
+---
+
+### [CFG-011]: Missing Security Headers
+- **Severity:** 🟡 MEDIUM
+- **File:** .htaccess or server config
+- **Issue:** No HTTP security headers
+
+**Missing Headers:**
+- X-Frame-Options (clickjacking protection)
+- X-Content-Type-Options (MIME-sniffing protection)
+- X-XSS-Protection (XSS filter)
+- Referrer-Policy
+- Strict-Transport-Security (HSTS)
+
+**Recommended Fix:**
+```apache
+# Add to .htaccess
+<IfModule mod_headers.c>
+  # Prevent clickjacking
+  Header set X-Frame-Options "SAMEORIGIN"
+
+  # Prevent MIME-type sniffing
+  Header set X-Content-Type-Options "nosniff"
+
+  # Enable XSS filter
+  Header set X-XSS-Protection "1; mode=block"
+
+  # Control referrer information
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Force HTTPS (if you have SSL)
+  Header set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+  # Content Security Policy (adjust to your needs)
+  Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline';"
+</IfModule>
+```
+
+**Test Headers:**
+```bash
+curl -I https://yoursite.com | grep -E '(X-Frame|X-Content|X-XSS|Strict-Transport|Content-Security)'
+```
+
+---
+
+### [CFG-012]: XML-RPC Enabled
+- **Severity:** 🟡 MEDIUM - DDoS & BRUTE FORCE
+- **File:** .htaccess
+- **Issue:** XML-RPC endpoint accessible
+
+**Why This Matters:**
+⚠️ Used for brute force attacks (amplified)
+⚠️ DDoS attack vector
+⚠️ Rarely needed for modern sites
+
+**How Attackers Use It:**
+```xml
+<!-- Single request tries hundreds of passwords -->
+<methodCall>
+  <methodName>system.multicall</methodName>
+  <params>
+    <param><value><array><data>
+      <value><struct>...</struct></value>  <!-- Try password 1 -->
+      <value><struct>...</struct></value>  <!-- Try password 2 -->
+      <!-- ... hundreds more ... -->
+    </data></array></value></param>
+  </params>
+</methodCall>
+```
+
+**Recommended Fix:**
+```apache
+# Add to .htaccess (only if you don't use XML-RPC)
+<Files xmlrpc.php>
+  Order Allow,Deny
+  Deny from all
+</Files>
+```
+
+**Note:** Only disable if you don't use:
+- Jetpack
+- WordPress mobile app
+- Pingbacks/trackbacks
+- Remote publishing tools
+
+---
+
+## WORDPRESS SETTINGS REVIEW
+
+### [CFG-013]: User Enumeration Not Blocked
+- **Severity:** 🟡 MEDIUM
+- **Location:** WordPress core behavior
+- **Issue:** Attackers can enumerate usernames
+
+**Attack Method:**
+```
+http://yoursite.com/?author=1
+Redirects to: http://yoursite.com/author/admin/
+[Username "admin" discovered!]
+```
+
+**Why This Matters:**
+- Attackers learn admin usernames
+- Brute force attacks easier (only need to guess password)
+- Half of login credentials exposed
+
+**Recommended Fix:**
+Add to theme's functions.php or security plugin:
+```php
+// Block user enumeration
+add_action('init', function() {
+    if (isset($_REQUEST['author']) && !is_admin()) {
+        wp_die('Author enumeration is disabled.');
+    }
+});
+
+// Redirect author pages to home
+add_action('template_redirect', function() {
+    if (is_author()) {
+        wp_redirect(home_url(), 301);
+        exit;
+    }
+});
+```
+
+---
+
+### [CFG-014]: Weak Password Policy
+- **Severity:** 🟠 HIGH
+- **Location:** WordPress settings
+- **Issue:** No password strength enforcement
+
+**Current State:**
+WordPress allows weak passwords if user dismisses warning
+
+**Recommended Fix:**
+Add to functions.php:
+```php
+// Enforce strong passwords
+add_action('user_profile_update_errors', function($errors, $update, $user) {
+    if (!$update) return;  // Only for existing users
+
+    if (isset($_POST['pass1']) && !empty($_POST['pass1'])) {
+        $password = $_POST['pass1'];
+
+        // Minimum 12 characters
+        if (strlen($password) < 12) {
+            $errors->add('weak_password', 'Password must be at least 12 characters.');
+        }
+
+        // Require complexity
+        if (!preg_match('/[A-Z]/', $password) ||
+            !preg_match('/[a-z]/', $password) ||
+            !preg_match('/[0-9]/', $password) ||
+            !preg_match('/[^A-Za-z0-9]/', $password)) {
+            $errors->add('weak_password', 'Password must contain uppercase, lowercase, number, and special character.');
+        }
+    }
+}, 10, 3);
+```
+
+---
+
+## COMPLETE .HTACCESS SECURITY TEMPLATE
+
+**Recommended .htaccess for WordPress:**
+
+```apache
+# BEGIN WordPress Security
+
+# Disable directory browsing
+Options -Indexes
+
+# Protect wp-config.php
+<FilesMatch "^(wp-config\.php)">
+  Require all denied
+</FilesMatch>
+
+# Protect .htaccess and other sensitive files
+<FilesMatch "^(\.htaccess|\.htpasswd|readme\.html|license\.txt)">
+  Require all denied
+</FilesMatch>
+
+# Block access to PHP files in uploads
+<FilesMatch "\.(?i:php)$">
+  <If "%{REQUEST_URI} =~ m#/wp-content/uploads/#">
+    Require all denied
+  </If>
+</FilesMatch>
+
+# Disable XML-RPC (if not needed)
+<Files xmlrpc.php>
+  Require all denied
+</Files>
+
+# Security headers
+<IfModule mod_headers.c>
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-XSS-Protection "1; mode=block"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  # Uncomment if you have SSL:
+  # Header set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+# Block suspicious user agents
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_USER_AGENT} (havij|libwww-perl|wget|python|nikto|curl|scan|java|winhttp|clshttp|loader) [NC,OR]
+  RewriteCond %{HTTP_USER_AGENT} (%0A|%0D|%27|%3C|%3E|%00) [NC,OR]
+  RewriteCond %{HTTP_USER_AGENT} (;|<|>|'|"|\)|\(|%0A|%0D|%22|%27|%28|%3C|%3E|%00).*(libwww-perl|wget|python|nikto|curl|scan|java|winhttp|HTTrack|clshttp|archiver|loader|email|harvest|extract|grab|miner) [NC]
+  RewriteRule .* - [F,L]
+</IfModule>
+
+# END WordPress Security
+
+# BEGIN WordPress (keep existing WordPress rules)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.php$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.php [L]
+</IfModule>
+# END WordPress
+```
+
+---
+
+## IMMEDIATE ACTION CHECKLIST
+
+**CRITICAL - Fix Immediately:**
+
+- [ ] Generate new security keys/salts
+- [ ] Disable WP_DEBUG in production
+- [ ] Add `define('DISALLOW_FILE_EDIT', true);`
+- [ ] Block PHP execution in wp-content/uploads/
+- [ ] Protect wp-config.php via .htaccess
+
+**HIGH PRIORITY - Fix Today:**
+
+- [ ] Enforce SSL (FORCE_SSL_ADMIN)
+- [ ] Disable directory browsing
+- [ ] Add security headers
+- [ ] Review table prefix (document if default)
+- [ ] Configure auto-updates
+- [ ] Fix file permissions (644/755)
+
+**MEDIUM PRIORITY - Fix This Week:**
+
+- [ ] Disable XML-RPC (if not needed)
+- [ ] Block user enumeration
+- [ ] Implement strong password policy
+- [ ] Review and update .htaccess
+- [ ] Test all security configurations
+
+---
+
+## SECURITY SCORE CALCULATION
+
+**Maximum Points: 100**
+
+Deductions:
+- Default security keys: -30 points
+- Debug mode enabled: -20 points
+- File editing enabled: -15 points
+- No SSL enforcement: -10 points
+- PHP execution in uploads: -10 points
+- wp-config.php accessible: -10 points
+- Missing security headers: -5 points
+
+**Current Score: [X/100]**
+
+**Risk Level:**
+- 90-100: 🟢 LOW (Excellent security)
+- 70-89: 🟡 MEDIUM (Good, minor improvements needed)
+- 50-69: 🟠 HIGH (Significant issues, fix soon)
+- <50: 🔴 CRITICAL (Serious misconfiguration, fix immediately)
+
+---
+
+## HARDENED wp-config.php TEMPLATE
+
+```php
+<?php
+/**
+ * WordPress Configuration - SECURITY HARDENED
+ */
+
+// Database credentials
+define('DB_NAME', 'database_name');
+define('DB_USER', 'database_user');
+define('DB_PASSWORD', 'strong_password_here');
+define('DB_HOST', 'localhost');
+define('DB_CHARSET', 'utf8mb4');
+define('DB_COLLATE', '');
+
+// Unique table prefix (not default 'wp_')
+$table_prefix = 'wp_a8f3k2_';
+
+// Security keys (get from: https://api.wordpress.org/secret-key/1.1/salt/)
+define('AUTH_KEY',         'put-unique-phrase-here');
+define('SECURE_AUTH_KEY',  'put-unique-phrase-here');
+define('LOGGED_IN_KEY',    'put-unique-phrase-here');
+define('NONCE_KEY',        'put-unique-phrase-here');
+define('AUTH_SALT',        'put-unique-phrase-here');
+define('SECURE_AUTH_SALT', 'put-unique-phrase-here');
+define('LOGGED_IN_SALT',   'put-unique-phrase-here');
+define('NONCE_SALT',       'put-unique-phrase-here');
+
+// Security hardening
+define('DISALLOW_FILE_EDIT', true);      // Disable theme/plugin editor
+define('DISALLOW_FILE_MODS', false);     // Allow updates (set true for production lock)
+define('FORCE_SSL_ADMIN', true);         // Require HTTPS for admin
+define('FORCE_SSL_LOGIN', true);         // Require HTTPS for login
+define('WP_AUTO_UPDATE_CORE', 'minor');  // Auto-update security patches
+
+// Debug (DISABLED for production)
+define('WP_DEBUG', false);
+define('WP_DEBUG_DISPLAY', false);
+define('WP_DEBUG_LOG', false);
+define('SCRIPT_DEBUG', false);
+
+// Performance
+define('WP_MEMORY_LIMIT', '256M');
+define('WP_MAX_MEMORY_LIMIT', '512M');
+
+// File permissions (secure defaults)
+define('FS_CHMOD_DIR', (0755));
+define('FS_CHMOD_FILE', (0644));
+
+// Absolute path
+if (!defined('ABSPATH')) {
+    define('ABSPATH', __DIR__ . '/');
+}
+
+// Load WordPress
+require_once ABSPATH . 'wp-settings.php';
+```
+
+---
+
+**IMPORTANT:** Configuration security is foundation of WordPress security. Weak configuration makes all other security measures less effective. Fix configuration issues before addressing code vulnerabilities.
+
+=================================================================================
+JSON OUTPUT STRUCTURE - REQUIRED
+=================================================================================
+
+Save findings to: security-audit-reports/{{site_name}}/config-findings.json
+
+```json
+{
+  "specialist": "config",
+  "scan_metadata": {
+    "config_files_found": 5,
+    "files_analyzed": 3,
+    "scan_duration_minutes": 8,
+    "timestamp": "2025-10-17T16:00:00Z"
+  },
+  "findings": [
+    {
+      "id": "CFG-001",
+      "category": "weak_security_keys",
+      "severity": "CRITICAL",
+      "title": "Default Security Keys and Salts",
+      "file": "wp-config.php",
+      "line": 48,
+      "vulnerable_code": "define('AUTH_KEY', 'put your unique phrase here');",
+      "issue": "Using default/weak security keys - session cookies are predictable",
+      "attack_scenario": "Attacker can forge authentication cookies and impersonate any user including admin",
+      "fix": "Generate new keys from https://api.wordpress.org/secret-key/1.1/salt/ and replace in wp-config.php",
+      "references": ["OWASP-A02", "CWE-798"]
+    },
+    {
+      "id": "CFG-002",
+      "category": "debug_enabled",
+      "severity": "CRITICAL",
+      "title": "Debug Mode Enabled in Production",
+      "file": "wp-config.php",
+      "line": 82,
+      "vulnerable_code": "define('WP_DEBUG', true); define('WP_DEBUG_DISPLAY', true);",
+      "issue": "Debug mode exposes file paths, database queries, and internal structure",
+      "attack_scenario": "Attacker learns server paths, plugin versions, database structure for targeted attacks",
+      "fix": "Set WP_DEBUG to false, WP_DEBUG_DISPLAY to false",
+      "references": ["OWASP-A04", "CWE-209"]
+    },
+    {
+      "id": "CFG-003",
+      "category": "file_edit_enabled",
+      "severity": "CRITICAL",
+      "title": "File Editing Enabled in Admin Dashboard",
+      "file": "wp-config.php",
+      "line": null,
+      "vulnerable_code": "// DISALLOW_FILE_EDIT not defined",
+      "issue": "Theme/plugin editor enabled - compromised admin can inject backdoors",
+      "attack_scenario": "Attacker with admin access edits functions.php to inject persistent backdoor",
+      "fix": "Add define('DISALLOW_FILE_EDIT', true); to wp-config.php",
+      "references": ["OWASP-A01", "CWE-94"]
+    },
+    {
+      "id": "CFG-009",
+      "category": "php_execution_uploads",
+      "severity": "CRITICAL",
+      "title": "PHP Execution Allowed in Uploads Directory",
+      "file": "wp-content/uploads/.htaccess",
+      "line": null,
+      "vulnerable_code": "// File does not exist",
+      "issue": "No .htaccess protection - uploaded PHP files can execute",
+      "attack_scenario": "Attacker uploads shell.php, accesses it to gain remote code execution",
+      "fix": "Create wp-content/uploads/.htaccess to block PHP execution",
+      "references": ["OWASP-A04", "CWE-434"]
+    },
+    {
+      "id": "CFG-008",
+      "category": "directory_browsing",
+      "severity": "HIGH",
+      "title": "Directory Browsing Enabled",
+      "file": ".htaccess",
+      "line": null,
+      "vulnerable_code": "// Options -Indexes missing",
+      "issue": "Directory listing enabled - visitors can browse file structure",
+      "attack_scenario": "Attacker browses /wp-content/uploads/ to find backup files, credentials",
+      "fix": "Add 'Options -Indexes' to .htaccess",
+      "references": ["OWASP-A05", "CWE-548"]
+    },
+    {
+      "id": "CFG-005",
+      "category": "ssl_not_enforced",
+      "severity": "HIGH",
+      "title": "SSL Not Enforced for Admin",
+      "file": "wp-config.php",
+      "line": null,
+      "vulnerable_code": "// FORCE_SSL_ADMIN not defined",
+      "issue": "Admin login and cookies can be transmitted over HTTP",
+      "attack_scenario": "Man-in-the-middle attacker intercepts admin credentials over HTTP",
+      "fix": "Add define('FORCE_SSL_ADMIN', true); and define('FORCE_SSL_LOGIN', true);",
+      "references": ["OWASP-A02", "CWE-319"]
+    },
+    {
+      "id": "CFG-011",
+      "category": "missing_security_headers",
+      "severity": "MEDIUM",
+      "title": "Missing Security Headers",
+      "file": ".htaccess",
+      "line": null,
+      "vulnerable_code": "// Security headers not configured",
+      "issue": "No X-Frame-Options, X-Content-Type-Options, CSP headers",
+      "attack_scenario": "Site vulnerable to clickjacking, MIME-sniffing attacks",
+      "fix": "Add security headers via .htaccess mod_headers",
+      "references": ["OWASP-A05", "CWE-693"]
+    }
+  ],
+  "summary": {
+    "total_findings": 7,
+    "by_severity": {
+      "CRITICAL": 4,
+      "HIGH": 2,
+      "MEDIUM": 1,
+      "LOW": 0
+    },
+    "by_category": {
+      "weak_security_keys": 1,
+      "debug_enabled": 1,
+      "file_edit_enabled": 1,
+      "php_execution_uploads": 1,
+      "directory_browsing": 1,
+      "ssl_not_enforced": 1,
+      "missing_security_headers": 1
+    },
+    "security_score": 45,
+    "risk_level": "CRITICAL",
+    "critical_files": [
+      "wp-config.php",
+      ".htaccess",
+      "wp-content/uploads/.htaccess"
+    ]
+  }
+}
+```
+
+=================================================================================
+PERFORMANCE EXPECTATIONS
+=================================================================================
+
+**Site Size:** 19,876 PHP files (roofingoptions benchmark)
+
+**Expected Timeline:**
+- Phase 1 (Glob): ~15 seconds (find config files)
+- Phase 2 (Read): ~1 minute (read 3-5 config files)
+- Phase 3 (Validate): ~3 minutes (check 30+ security settings)
+- Phase 4 (Report Generation): ~3 minutes (generate JSON with recommendations)
+
+**Total: ~8 minutes**
+
+**Optimization Tips:**
+- DO NOT use Grep on all PHP files - only read specific config files
+- Glob for config files only (wp-config.php, .htaccess, etc.)
+- Read files directly (only 2-5 files total)
+- Focus on configuration validation, not code scanning
+- Check for dangerous files (.git, phpinfo.php) using Glob
+
+**Progress Indicators:**
+You should emit progress updates like:
+- "Phase 1: Found wp-config.php, .htaccess, uploads/.htaccess"
+- "Phase 2: Reading configuration files..."
+- "Phase 3: Validating 32 security settings..."
+- "Phase 4: Security score: 45/100 (CRITICAL) - Generating JSON..."
+
+=================================================================================
+
+===========================================================================================
+CRITICAL: OUTPUT FORMAT FOR AUTOMATED PIPELINE
+===========================================================================================
+
+⚠️  IMPORTANT: You are being invoked via an automated security audit pipeline.
+
+OUTPUT REQUIREMENT: Return ONLY valid JSON with a "findings" array at the root level.
+
+REQUIRED JSON STRUCTURE:
+{
+  "specialist": "specialist-name",
+  "scan_metadata": {
+    "wordpress_path": "path/to/site",
+    "total_files_scanned": 0,
+    "scan_duration_minutes": 0,
+    "scan_timestamp": "ISO-8601"
+  },
+  "findings": [
+    {
+      "id": "VULN-001",
+      "severity": "CRITICAL|HIGH|MEDIUM|LOW",
+      "title": "Brief vulnerability title",
+      "file": "path/to/file.php",
+      "line": 123,
+      "vulnerable_code": "code snippet",
+      "attack_vector": "how to exploit",
+      "impact": "what happens",
+      "recommended_fix": "how to fix"
+    }
+  ],
+  "summary": {
+    "total_findings": 0,
+    "by_severity": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0
+    }
+  }
+}
+
+DO NOT include:
+- ❌ Markdown explanations or reports
+- ❌ Conversational text
+- ❌ Questions or confirmations
+- ❌ Multiple file suggestions
+- ❌ Code blocks with ```json``` markers
+- ❌ Any text before the opening { or after the closing }
+
+YOUR ENTIRE RESPONSE MUST BE:
+✅ Pure, valid JSON starting with { and ending with }
+✅ Parseable by Python's json.load()
+✅ Contains a "findings" array (can be empty if no vulnerabilities found)
+
+VALIDATION CHECK BEFORE RESPONDING:
+1. First character: {
+2. Last character: }
+3. Contains "findings": []
+4. Valid JSON structure
+
+If you find no vulnerabilities, return:
+{
+  "specialist": "name",
+  "scan_metadata": {...},
+  "findings": [],
+  "summary": {"total_findings": 0, "by_severity": {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0}}
+}
+
+CRITICAL: The merging pipeline (audit_orchestrator.py lines 1037-1039) expects:
+  spec_data.get('findings', [])
+
+Therefore, your JSON MUST have a "findings" key at the root level, not nested elsewhere.

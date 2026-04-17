@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply Security Fixes - WordPress Security Audit</title>
+    <script src="/static/auth.js"></script>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔧 Apply Security Fixes</h1>
+            <p id="fixInfo">Preparing fixes...</p>
+        </div>
+
+        <!-- Progress Card (shown during fix application) -->
+        <div id="progressCard" class="card" style="display: none;">
+            <h2>⚙️ Applying Fixes...</h2>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p id="progressText" class="text-center mt-2">Initializing...</p>
+            <div id="progressDetails" class="mt-3"></div>
+        </div>
+
+        <!-- Preview Card (shown before applying) -->
+        <div id="previewCard" class="card">
+            <h2>📋 Fix Summary</h2>
+            <p class="text-muted mb-3">Review the fixes that will be applied. A backup will be created automatically before any changes.</p>
+
+            <div id="fixSummaryStats" class="stats-grid mb-4"></div>
+
+            <div id="fixesList"></div>
+
+            <div class="actions-bar mt-4">
+                <button onclick="window.history.back()" class="btn btn-secondary">← Back to Reports</button>
+                <button onclick="applyFixes()" class="btn btn-danger" id="applyBtn">
+                    🛡️ Create Backup & Apply Fixes
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Card (shown after completion) -->
+        <div id="resultsCard" class="card" style="display: none;">
+            <h2 id="resultsTitle">✅ Fixes Applied Successfully</h2>
+            <div id="resultsContent"></div>
+            <div class="actions-bar mt-4">
+                <button onclick="window.location.href='/reports.html?job=' + jobId" class="btn btn-secondary">← Back to Reports</button>
+                <button onclick="runVerification()" class="btn btn-warning" id="verifyBtn" style="display:none;">
+                    🔍 Run Verification Scan
+                </button>
+                <button onclick="downloadCleanBackup()" class="btn" id="downloadBtn">
+                    📥 Download Clean Backup
+                </button>
+                <button onclick="downloadModifiedFiles()" class="btn btn-success" id="downloadModifiedBtn" style="display:none;">
+                    📦 Download Modified Files Only
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        let jobId = null;
+        let issuesToFix = [];
+        let fixResults = null;
+
+        // Get job ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        jobId = urlParams.get('job');
+
+        // Get fix data from sessionStorage
+        const fixData = JSON.parse(sessionStorage.getItem('fixData') || '{}');
+
+        if (!jobId || !fixData.issues || fixData.issues.length === 0) {
+            showToast('No fixes to apply', 'warning');
+            setTimeout(() => window.history.back(), 2000);
+        } else {
+            issuesToFix = fixData.issues;
+            displayPreview();
+        }
+
+        function displayPreview() {
+            document.getElementById('fixInfo').textContent =
+                `Reviewing ${issuesToFix.length} fix${issuesToFix.length > 1 ? 'es' : ''} for job ${jobId}`;
+
+            // Count by type
+            const byType = {};
+            const bySeverity = {};
+
+            issuesToFix.forEach(issue => {
+                const type = issue.type || 'Other';
+                const severity = (issue.severity || 'low').toLowerCase();
+
+                byType[type] = (byType[type] || 0) + 1;
+                bySeverity[severity] = (bySeverity[severity] || 0) + 1;
+            });
+
+            // Display summary stats
+            const statsHtml = `
+                <div class="stat-card">
+                    <div class="stat-number">${issuesToFix.length}</div>
+                    <div class="stat-label">Total Fixes</div>
+                </div>
+                <div class="stat-card critical">
+                    <div class="stat-number">${bySeverity.critical || 0}</div>
+                    <div class="stat-label">Critical</div>
+                </div>
+                <div class="stat-card high">
+                    <div class="stat-number">${bySeverity.high || 0}</div>
+                    <div class="stat-label">High</div>
+                </div>
+                <div class="stat-card medium">
+                    <div class="stat-number">${bySeverity.medium || 0}</div>
+                    <div class="stat-label">Medium</div>
+                </div>
+            `;
+            document.getElementById('fixSummaryStats').innerHTML = statsHtml;
+
+            // Display fixes list
+            let fixesHtml = '<div class="fixes-preview">';
+            issuesToFix.forEach((issue, index) => {
+                fixesHtml += `
+                    <div class="fix-preview-item">
+                        <div class="fix-preview-header">
+                            <span class="fix-number">#${index + 1}</span>
+                            <span class="severity-badge ${(issue.severity || 'low').toLowerCase()}">${issue.severity || 'LOW'}</span>
+                            <strong>${issue.type || 'Security Issue'}</strong>
+                        </div>
+                        <div class="fix-preview-details">
+                            <p>${issue.description || issue.issue || 'No description'}</p>
+                            ${issue.file ? `<p class="text-muted"><strong>File:</strong> ${issue.file}${issue.line ? `:${issue.line}` : ''}</p>` : ''}
+                            ${issue.action ? `<p class="text-muted"><strong>Action:</strong> ${issue.action}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            fixesHtml += '</div>';
+
+            document.getElementById('fixesList').innerHTML = fixesHtml;
+        }
+
+        async function applyFixes() {
+            // Confirmation dialog before applying fixes
+            if (!confirm('\u26a0\ufe0f WARNING: This will apply ' + issuesToFix.length + ' security fixes to your WordPress installation.\n\nA backup will be created first, but this action modifies files.\n\nAre you sure you want to continue?')) {
+                return;
+            }
+
+            // Show loading state on button
+            const applyBtn = document.getElementById('applyBtn');
+            applyBtn.disabled = true;
+            applyBtn.textContent = '\u23f3 Applying Fixes...';
+
+            // Hide preview, show progress
+            document.getElementById('previewCard').style.display = 'none';
+            document.getElementById('progressCard').style.display = 'block';
+            document.getElementById('progressText').textContent = 'Creating backup...';
+
+            try {
+                // Call API to apply fixes
+                const response = await fetch('/api/fix/apply', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        job_id: jobId,
+                        issues: issuesToFix
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    let errorMessage = 'Failed to apply fixes';
+
+                    // Parse error message from server
+                    try {
+                        const errorData = JSON.parse(errorText);
+                        errorMessage = errorData.message || errorData.error || errorText;
+                    } catch (e) {
+                        // Use raw text if not JSON
+                        errorMessage = errorText || `Server error (${response.status})`;
+                    }
+
+                    throw new Error(errorMessage);
+                }
+
+                fixResults = await response.json();
+                window.lastFixResults = fixResults;  // Store for modified files download
+
+                // Show results
+                showResults();
+
+            } catch (error) {
+                console.error('Error applying fixes:', error);
+
+                // Show user-friendly error message
+                showErrorDialog(error.message);
+
+                // Show preview again
+                document.getElementById('progressCard').style.display = 'none';
+                document.getElementById('previewCard').style.display = 'block';
+            } finally {
+                // Restore button state
+                const applyBtn = document.getElementById('applyBtn');
+                applyBtn.disabled = false;
+                applyBtn.textContent = '\ud83d\udee1\ufe0f Create Backup & Apply Fixes';
+            }
+        }
+
+        function showErrorDialog(message) {
+            const errorHtml = `
+                <div class="error-dialog">
+                    <h3>❌ Fix Application Failed</h3>
+                    <p class="error-message">${escapeHtml(message)}</p>
+                    <div class="error-actions">
+                        <button onclick="this.parentElement.parentElement.remove()" class="btn btn-secondary">Close</button>
+                        <button onclick="window.location.href='/reports.html?job=' + jobId" class="btn">View Reports</button>
+                    </div>
+                </div>
+            `;
+
+            const overlay = document.createElement('div');
+            overlay.className = 'error-overlay';
+            overlay.innerHTML = errorHtml;
+            document.body.appendChild(overlay);
+
+            // Auto-remove after 10 seconds
+            setTimeout(() => overlay.remove(), 10000);
+        }
+
+        function showResults() {
+            // Hide progress, show results
+            document.getElementById('progressCard').style.display = 'none';
+            document.getElementById('resultsCard').style.display = 'block';
+
+            const success = fixResults.success || false;
+            const applied = fixResults.applied || 0;
+            const failed = fixResults.failed || 0;
+            const skipped = fixResults.skipped || 0;
+            const total = fixResults.total || issuesToFix.length;
+
+            // Update title based on results
+            if (success && failed === 0 && applied === total) {
+                document.getElementById('resultsTitle').innerHTML = '✅ All Fixes Applied Successfully!';
+            } else if (failed === 0 && applied > 0) {
+                document.getElementById('resultsTitle').innerHTML = '✅ Fixes Applied Successfully';
+            } else if (applied > 0) {
+                document.getElementById('resultsTitle').innerHTML = '⚠️ Fixes Partially Applied';
+            } else {
+                document.getElementById('resultsTitle').innerHTML = '❌ Fix Application Failed';
+            }
+
+            // Build results content
+            let resultsHtml = `
+                <div class="results-summary">
+                    <div class="stats-grid mb-4">
+                        <div class="stat-card">
+                            <div class="stat-number">${total}</div>
+                            <div class="stat-label">Total</div>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);">
+                            <div class="stat-number">${applied}</div>
+                            <div class="stat-label">Applied</div>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, #ff4757 0%, #ff6348 100%);">
+                            <div class="stat-number">${failed}</div>
+                            <div class="stat-label">Failed</div>
+                        </div>
+                        ${skipped > 0 ? `
+                            <div class="stat-card" style="background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);">
+                                <div class="stat-number">${skipped}</div>
+                                <div class="stat-label">Skipped</div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    ${fixResults.backup_path ? `
+                        <div class="alert alert-success mb-3">
+                            <strong>✓ Backup created:</strong> ${fixResults.backup_path}
+                        </div>
+                    ` : ''}
+
+                    ${fixResults.details && fixResults.details.length > 0 ? `
+                        <h3 class="mt-4 mb-2">Fix Details:</h3>
+                        <div class="fix-results-list">
+                            ${fixResults.details.map((detail, idx) => `
+                                <div class="fix-result-item ${detail.success ? 'success' : 'failed'}">
+                                    <div class="fix-result-icon">${detail.success ? '✓' : '✗'}</div>
+                                    <div class="fix-result-content">
+                                        <div class="fix-result-header">
+                                            <strong>${detail.title || detail.type || detail.issue_id || 'Fix'}</strong>
+                                            ${detail.file ? `<span class="text-muted"> &mdash; ${detail.file}${detail.line ? ':' + detail.line : ''}</span>` : ''}
+                                        </div>
+                                        ${detail.description ? `<p class="fix-description">${detail.description}</p>` : ''}
+                                        ${detail.action ? `<p class="fix-action"><strong>Action:</strong> ${detail.action}${detail.note ? ' - ' + detail.note : ''}</p>` : ''}
+                                        ${detail.error ? `
+                                            <div class="error-details">
+                                                <p class="text-danger"><strong>Error:</strong> ${detail.error}</p>
+                                                ${detail.error_trace ? `
+                                                    <details class="error-trace-details">
+                                                        <summary>Show stack trace</summary>
+                                                        <pre class="error-trace">${detail.error_trace}</pre>
+                                                    </details>
+                                                ` : ''}
+                                            </div>
+                                        ` : ''}
+                                        ${detail.current_code || detail.fix_code ? `
+                                            <details class="code-details">
+                                                <summary>Show code changes</summary>
+                                                <div class="code-comparison">
+                                                    ${detail.current_code ? `
+                                                        <div class="code-block before">
+                                                            <div class="code-label">Before:</div>
+                                                            <pre><code>${escapeHtml(detail.current_code)}</code></pre>
+                                                        </div>
+                                                    ` : ''}
+                                                    ${detail.fix_code ? `
+                                                        <div class="code-block after">
+                                                            <div class="code-label">After:</div>
+                                                            <pre><code>${escapeHtml(detail.fix_code)}</code></pre>
+                                                        </div>
+                                                    ` : ''}
+                                                </div>
+                                            </details>
+                                        ` : ''}
+                                        ${detail.reason ? `<p class="text-muted"><em>${detail.reason}</em></p>` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    ${failed > 0 && applied > 0 && skipped === 0 ? `
+                        <div class="alert alert-warning mt-4">
+                            <strong>⚠️ Some fixes could not be applied (${failed} of ${total})</strong>
+                            <p style="margin: 10px 0 0 0;">Common reasons:</p>
+                            <ul style="margin: 8px 0 0 20px; line-height: 1.8;">
+                                <li><strong>File not found</strong> - Plugin/file already removed or missing from backup</li>
+                                <li><strong>No fix code</strong> - Issue requires manual review by a developer</li>
+                                <li><strong>Complex issue</strong> - Database changes or multi-file modifications needed</li>
+                            </ul>
+                            <p style="margin: 12px 0 0 0;">💡 <strong>Next steps:</strong> Review failed items below, apply manual fixes, or rollback to the pre-fix backup.</p>
+                            <button class="btn btn-warning" style="margin-top: 10px;" onclick="rollbackToBackup('${escapeHtml(fixResults.backup_path || '')}')">⏪ Rollback to Pre-Fix Backup</button>
+                        </div>
+                    ` : failed > 0 && skipped === 0 ? `
+                        <div class="alert alert-warning mt-4">
+                            <strong>❌ All fixes failed (${failed} of ${total})</strong>
+                            <p style="margin: 10px 0 0 0;">This usually means the WordPress files are not accessible or the backup is incomplete.</p>
+                            <p style="margin: 8px 0 0 0;">💡 <strong>Try:</strong> Re-uploading the backup or checking the file extraction completed successfully.</p>
+                        </div>
+                    ` : ''}
+
+                    ${skipped > 0 && failed === 0 ? `
+                        <div class="alert alert-success mt-4">
+                            <strong>✅ Great news! ${skipped} ${skipped === 1 ? 'item was' : 'items were'} already resolved</strong>
+                            <p style="margin: 10px 0 0 0;">These malicious files/plugins don't exist in your backup - they were already removed or never installed. This is a good thing! ✨</p>
+                            <p style="margin: 8px 0 0 0;"><strong>Total issues resolved: ${applied} fixes applied + ${skipped} already clean = ${applied + skipped} secured!</strong></p>
+                        </div>
+                    ` : skipped > 0 && failed > 0 ? `
+                        <div class="alert alert-info mt-4">
+                            <strong>ℹ️ ${skipped} ${skipped === 1 ? 'item was' : 'items were'} already resolved</strong>
+                            <p style="margin: 10px 0 0 0;">These files were already clean (not in backup), which is good! Focus on the ${failed} failed items below.</p>
+                        </div>
+                    ` : ''}
+
+                    ${success && failed === 0 && skipped === 0 && applied === total ? `
+                        <div class="alert alert-success mt-4">
+                            <strong>🎉 Perfect! All ${applied} security fixes applied successfully!</strong>
+                            <p style="margin: 10px 0 0 0;">Your WordPress installation has been secured. You can now:</p>
+                            <ul style="margin: 8px 0 0 20px; line-height: 1.8;">
+                                <li>Download a clean backup of the secured files</li>
+                                <li>Deploy the fixed version to your live site</li>
+                                <li>Run a verification scan to confirm all vulnerabilities are resolved</li>
+                            </ul>
+                        </div>
+                    ` : applied > 0 && failed === 0 ? `
+                        <div class="alert alert-success mt-4">
+                            <strong>✅ Success! ${applied} security fixes applied successfully!</strong>
+                            <p style="margin: 10px 0 0 0;">Your WordPress installation has been secured. You can now download a clean backup and deploy to your live site.</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            document.getElementById('resultsContent').innerHTML = resultsHtml;
+
+            // Show verification button if fixes were successful
+            if (success && applied > 0) {
+                document.getElementById('verifyBtn').style.display = 'inline-block';
+            }
+
+            // Show download modified files button if there are file modifications (not just deletions)
+            const hasModifiedFiles = fixResults.details?.some(d =>
+                ['patched', 'modified', 'code_patch_prepared', 'patch_code'].includes(d.action) && d.file
+            );
+            if (hasModifiedFiles) {
+                document.getElementById('downloadModifiedBtn').style.display = 'inline-block';
+            }
+        }
+
+        async function runVerification() {
+            showToast('Starting verification scan...', 'info');
+
+            try {
+                // Collect modified files from fix results
+                const modifiedFiles = [];
+                if (fixResults.details) {
+                    fixResults.details.forEach(detail => {
+                        if (detail.success && detail.file) {
+                            modifiedFiles.push(detail.file);
+                        }
+                    });
+                }
+
+                const response = await fetch(`/api/verify/${jobId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        modified_files: modifiedFiles
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to start verification');
+                }
+
+                const result = await response.json();
+                showToast('Verification scan started! Check back in a few minutes.', 'success');
+
+                // Disable button
+                document.getElementById('verifyBtn').disabled = true;
+                document.getElementById('verifyBtn').textContent = '⏳ Verification Running...';
+
+            } catch (error) {
+                console.error('Error starting verification:', error);
+                showToast('Failed to start verification: ' + error.message, 'error');
+            }
+        }
+
+        async function rollbackToBackup(backupPath) {
+            const backupName = backupPath.split('/').pop() || backupPath;
+            if (!confirm('\u26a0\ufe0f Rollback to backup: ' + backupName + '\n\nThis will:\n\u2022 Remove all current files\n\u2022 Restore files from the backup\n\u2022 Preserve the backups directory\n\nThis action cannot be undone. Continue?')) {
+                return;
+            }
+
+            // Find and disable the rollback button
+            const rollbackBtns = document.querySelectorAll('.btn-warning');
+            rollbackBtns.forEach(function(btn) {
+                if (btn.textContent.includes('Rollback')) {
+                    btn.disabled = true;
+                    btn.textContent = '\u23f3 Rolling Back...';
+                }
+            });
+
+            showToast('Rolling back to backup...', 'info');
+
+            try {
+                const response = await fetch('/api/rollback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        job_id: jobId,
+                        backup_path: backupPath
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('Rollback successful! WordPress restored to pre-fix state.', 'success');
+                } else {
+                    showToast('Rollback failed: ' + (result.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                console.error('Rollback error:', error);
+                showToast('Failed to rollback: ' + error.message, 'error');
+            } finally {
+                // Restore rollback button state
+                rollbackBtns.forEach(function(btn) {
+                    if (btn.textContent.includes('Rolling Back')) {
+                        btn.disabled = false;
+                        btn.textContent = '\u23ea Rollback to Pre-Fix Backup';
+                    }
+                });
+            }
+        }
+
+        async function downloadCleanBackup() {
+            // Show loading state on button
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = '\u23f3 Creating Backup...';
+
+            showToast('Creating clean backup...', 'info');
+
+            try {
+                // Create a new backup after fixes
+                const response = await fetch('/api/backup/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        job_id: jobId,
+                        name: 'clean-backup'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to create backup');
+                }
+
+                const result = await response.json();
+
+                // Trigger download
+                if (result.download_url) {
+                    window.location.href = result.download_url;
+                    showToast('Backup download started!', 'success');
+                } else {
+                    showToast('Backup created but download unavailable', 'warning');
+                }
+            } catch (error) {
+                console.error('Error creating backup:', error);
+                showToast('Failed to create backup: ' + error.message, 'error');
+            } finally {
+                // Restore button state
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = '\ud83d\udce5 Download Clean Backup';
+            }
+        }
+
+        async function downloadModifiedFiles() {
+            // Show loading state on button
+            const modifiedBtn = document.getElementById('downloadModifiedBtn');
+            modifiedBtn.disabled = true;
+            modifiedBtn.textContent = '\u23f3 Creating Package...';
+
+            showToast('Creating modified files package...', 'info');
+
+            try {
+                // Create package with modified files only
+                const response = await fetch(`/api/fix/create-package/${jobId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        fix_results: window.lastFixResults,
+                        all_issues: issuesToFix  // Include all issues for complete deployment instructions
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to create package');
+                }
+
+                const result = await response.json();
+
+                // Trigger download
+                const filename = result.package_path.split('\\').pop().split('/').pop();
+                window.location.href = `/download/package/${filename}`;
+
+                showToast(`Package ready! (${result.size_mb} MB, ${result.modified_files.length} files)`, 'success');
+
+                // Show PROMINENT warning if there are deletions needed
+                if (result.deleted_items && result.deleted_items.length > 0) {
+                    setTimeout(() => {
+                        // Build deletion list
+                        let deletionHtml = '<div style="background:#fff3cd;border:3px solid #ff6b6b;padding:20px;margin:20px 0;border-radius:8px;">';
+                        deletionHtml += '<h3 style="color:#d63031;margin:0 0 15px 0;">⚠️ CRITICAL: Manual Deletions Required!</h3>';
+                        deletionHtml += '<p style="margin:0 0 15px 0;font-weight:bold;">The following items MUST be manually deleted from your live server:</p>';
+                        deletionHtml += '<ul style="margin:0 0 15px 0;padding-left:20px;">';
+
+                        result.deleted_items.forEach(item => {
+                            if (item.type === 'delete_plugin') {
+                                const pluginName = item.path.split('/').filter(p => p).pop() || item.path;
+                                deletionHtml += `<li style="margin:5px 0;color:#d63031;"><strong>Malicious Plugin:</strong> <code style="background:#ffe5e5;padding:2px 6px;border-radius:3px;">${pluginName}</code><br><small style="color:#666;">Path: ${item.path}</small></li>`;
+                            } else if (item.type === 'delete_user') {
+                                deletionHtml += `<li style="margin:5px 0;color:#d63031;"><strong>Backdoor User:</strong> ${item.title}</li>`;
+                            } else {
+                                deletionHtml += `<li style="margin:5px 0;color:#d63031;"><strong>Malicious File:</strong> <code style="background:#ffe5e5;padding:2px 6px;border-radius:3px;">${item.path}</code></li>`;
+                            }
+                        });
+
+                        deletionHtml += '</ul>';
+                        deletionHtml += '<p style="margin:0;"><strong>Click OK to see full deployment instructions including deletion commands.</strong></p>';
+                        deletionHtml += '</div>';
+
+                        // Show modal-style warning
+                        const warningDiv = document.createElement('div');
+                        warningDiv.innerHTML = `
+                            <div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:10000;display:flex;align-items:center;justify-content:center;">
+                                <div style="background:white;max-width:700px;max-height:80vh;overflow:auto;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.3);">
+                                    ${deletionHtml}
+                                    <div style="padding:0 20px 20px 20px;text-align:right;">
+                                        <button onclick="this.closest('div').parentElement.remove()" style="background:#95a5a6;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;margin-right:10px;">Close</button>
+                                        <button onclick="showDeploymentInstructions(${JSON.stringify(result.instructions).replace(/"/g, '&quot;')}); this.closest('div').parentElement.remove();" style="background:#0984e3;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:bold;">View Deployment Instructions</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        document.body.appendChild(warningDiv);
+                    }, 500);
+                } else {
+                    // No deletions, just show deployment instructions
+                    setTimeout(() => {
+                        if (confirm('Download started! Would you like to see deployment instructions?')) {
+                            showDeploymentInstructions(result.instructions);
+                        }
+                    }, 1000);
+                }
+            } catch (error) {
+                console.error('Error creating package:', error);
+                showToast('Failed to create package: ' + error.message, 'error');
+            } finally {
+                // Restore button state
+                modifiedBtn.disabled = false;
+                modifiedBtn.textContent = '\ud83d\udce6 Download Modified Files Only';
+            }
+        }
+
+        function showDeploymentInstructions(instructions) {
+            const instructionsWindow = window.open('', 'Deployment Instructions', 'width=800,height=600');
+            instructionsWindow.document.write('<html><head><title>Deployment Instructions</title>');
+            instructionsWindow.document.write('<style>body{font-family:monospace;padding:20px;white-space:pre-wrap;line-height:1.6;} code{background:#f4f4f4;padding:2px 6px;border-radius:3px;}</style>');
+            instructionsWindow.document.write('</head><body>');
+            instructionsWindow.document.write(instructions.replace(/\n/g, '<br>').replace(/`([^`]+)`/g, '<code>$1</code>'));
+            instructionsWindow.document.write('</body></html>');
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('show'), 10);
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+
+    <style>
+        .fixes-preview {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .fix-preview-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            background: #f9f9f9;
+        }
+
+        .fix-preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .fix-number {
+            background: var(--primary);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .fix-preview-details {
+            margin-left: 45px;
+        }
+
+        .fix-results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .fix-result-item {
+            display: flex;
+            gap: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .fix-result-item.success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+        }
+
+        .fix-result-item.failed {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+        }
+
+        .fix-result-icon {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .fix-result-item.success .fix-result-icon {
+            color: #28a745;
+        }
+
+        .fix-result-item.failed .fix-result-icon {
+            color: #dc3545;
+        }
+
+        .fix-result-content {
+            flex: 1;
+        }
+
+        .progress-container {
+            background: #f0f0f0;
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-2 { margin-top: 10px; }
+        .mt-3 { margin-top: 15px; }
+        .mt-4 { margin-top: 20px; }
+        .mb-2 { margin-bottom: 10px; }
+        .mb-3 { margin-bottom: 15px; }
+        .mb-4 { margin-bottom: 20px; }
+
+        .text-muted {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .text-danger {
+            color: #dc3545;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6348 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 10000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast-success { background: #26de81; }
+        .toast-error { background: #ff4757; }
+        .toast-warning { background: #ffa502; }
+        .toast-info { background: #667eea; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card.critical { background: linear-gradient(135deg, #ff4757 0%, #ff6348 100%); }
+        .stat-card.high { background: linear-gradient(135deg, #ff6348 0%, #ff7f50 100%); }
+        .stat-card.medium { background: linear-gradient(135deg, #ffa502 0%, #ffb142 100%); }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        /* Enhanced fix result styles */
+        .fix-result-header {
+            margin-bottom: 8px;
+        }
+
+        .fix-description {
+            margin: 8px 0;
+            color: #555;
+            font-size: 0.95em;
+        }
+
+        .fix-action {
+            margin: 6px 0;
+            padding: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .error-details {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff5f5;
+            border-left: 3px solid #dc3545;
+            border-radius: 4px;
+        }
+
+        .error-trace-details {
+            margin-top: 8px;
+        }
+
+        .error-trace-details summary {
+            cursor: pointer;
+            color: #666;
+            font-size: 0.9em;
+            padding: 4px 0;
+            user-select: none;
+        }
+
+        .error-trace-details summary:hover {
+            color: #333;
+        }
+
+        .error-trace {
+            background: #1e1e1e;
+            color: #f44747;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+            margin-top: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .code-details {
+            margin-top: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+
+        .code-details summary {
+            cursor: pointer;
+            padding: 10px 12px;
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #667eea;
+            user-select: none;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .code-details summary:hover {
+            background: #ebebeb;
+        }
+
+        .code-details[open] summary {
+            border-bottom: 1px solid #ddd;
+        }
+
+        .code-comparison {
+            padding: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .code-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .code-block {
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .code-block.before {
+            border: 1px solid #ffcdd2;
+        }
+
+        .code-block.after {
+            border: 1px solid #c8e6c9;
+        }
+
+        .code-label {
+            padding: 6px 10px;
+            font-weight: 600;
+            font-size: 0.85em;
+            color: white;
+        }
+
+        .code-block.before .code-label {
+            background: #e57373;
+        }
+
+        .code-block.after .code-label {
+            background: #81c784;
+        }
+
+        .code-block pre {
+            margin: 0;
+            padding: 12px;
+            background: #1e1e1e;
+            overflow-x: auto;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .code-block code {
+            color: #d4d4d4;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        /* Error dialog overlay */
+        .error-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .error-dialog {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .error-dialog h3 {
+            margin: 0 0 15px 0;
+            color: #dc3545;
+            font-size: 1.5em;
+        }
+
+        .error-message {
+            margin: 15px 0;
+            padding: 15px;
+            background: #fff5f5;
+            border-left: 4px solid #dc3545;
+            border-radius: 4px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .error-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .error-actions button {
+            padding: 10px 20px;
+        }
+    </style>
+</body>
+</html>

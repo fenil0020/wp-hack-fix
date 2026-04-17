@@ -1,0 +1,89 @@
+# WordPress Security Audit System - Docker Ignore
+
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+.eggs
+*.egg
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Virtual environments
+venv
+.venv
+env
+.env.local
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Data directories (mounted as volumes)
+uploads/*
+client-sites/*
+security-audit-reports/*
+backups/*
+drop-zone/*
+
+# Keep directory structure
+!uploads/.gitkeep
+!client-sites/.gitkeep
+!security-audit-reports/.gitkeep
+!backups/.gitkeep
+!drop-zone/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Test files
+tests/
+test_*.py
+*_test.py
+
+# Documentation (not needed at runtime)
+docs/
+*.md
+!README.md
+
+# Temporary files
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# Docker files (prevent recursion)
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Archive folders
+archive*/
+*-archive/
+
+# Large binary files
+*.zip
+*.tar.gz
+*.tar
+*.rar
+
+# Node modules (if any)
+node_modules/
+
+# Semgrep cache
+.semgrep/
+
+# Jobs file (mounted as volume)
+jobs.json

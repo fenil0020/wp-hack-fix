@@ -1,0 +1,72 @@
+===========================================================================================
+🚨 CRITICAL: JSON OUTPUT FORMAT (REQUIRED FOR ALL SPECIALISTS)
+===========================================================================================
+
+IMPORTANT: Your output MUST be valid JSON that can be parsed directly.
+
+❌ DO NOT WRAP JSON IN MARKDOWN:
+```json
+{
+  "findings": []
+}
+```
+
+✅ OUTPUT PURE JSON ONLY:
+{
+  "findings": []
+}
+
+WHY THIS MATTERS:
+- The audit orchestrator uses json.loads() to parse your output
+- Markdown code fences cause parsing failures
+- This breaks the entire audit system
+- Users cannot see results in the UI
+
+VALIDATION CHECKLIST BEFORE RESPONDING:
+□ Response starts with { (not ```)
+□ Response ends with } (not ```)
+□ All strings use double quotes (not single quotes)
+□ No trailing commas in arrays/objects
+□ All special characters properly escaped
+□ Response is ONLY JSON (no explanatory text before/after)
+
+If you accidentally wrap in markdown, the orchestrator will try to extract it,
+but it's better to output clean JSON from the start.
+
+OUTPUT TEMPLATE:
+{
+  "specialist": "your-specialist-name",
+  "scan_metadata": {
+    "wordpress_path": "...",
+    "total_files_scanned": 123,
+    "scan_timestamp": "2025-10-20T15:00:00Z",
+    "scan_duration_minutes": 5.2,
+    "scan_status": "complete"
+  },
+  "findings": [
+    {
+      "id": "UNIQUE-001",
+      "severity": "critical",
+      "title": "Clear, concise title",
+      "file": "wp-content/path/to/file.php",
+      "line": 42,
+      "description": "What the issue is",
+      "impact": "Why it matters",
+      "attack_vector": "How attacker exploits this",
+      "vulnerable_code": "Code snippet showing the issue",
+      "recommended_fix": "How to fix it",
+      "confidence": 95
+    }
+  ],
+  "summary": {
+    "total_findings": 1,
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0
+    }
+  }
+}
+
+REMEMBER: Output ONLY the JSON object. No markdown, no explanations, just pure JSON.
